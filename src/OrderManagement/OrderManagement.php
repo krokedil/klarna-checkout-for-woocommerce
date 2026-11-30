@@ -18,6 +18,9 @@ use Krokedil\KustomCheckout\OrderManagement\Request\Post\RequestPostCancel;
 use Krokedil\KustomCheckout\OrderManagement\MetaBox;
 use Krokedil\KustomCheckout\OrderManagement\Ajax;
 use Krokedil\KustomCheckout\OrderManagement\PendingOrders;
+use Krokedil\KustomCheckout\InPersonPayments\RefundDevice;
+use Krokedil\KustomCheckout\InPersonPayments\RefundLines;
+use Krokedil\KustomCheckout\Utility\OrderUtility;
 use KrokedilKlarnaCheckoutDeps\Krokedil\Support\SystemReport;
 
 /**
@@ -141,7 +144,7 @@ class OrderManagement {
 			return;
 		}
 
-		if ( 'kco' !== $order->get_payment_method() ) {
+		if ( ! OrderUtility::is_kustom_order( $order ) ) {
 			return;
 		}
 
@@ -216,7 +219,7 @@ class OrderManagement {
 			$order = wc_get_order( $order_id );
 
 			// If the order was not paid using the plugin that instanced this class, bail.
-			if ( 'kco' !== $order->get_payment_method() ) {
+			if ( ! OrderUtility::is_kustom_order( $order ) ) {
 				return null;
 			}
 
@@ -323,6 +326,9 @@ class OrderManagement {
 				// If the recurring token was changed, we can assume the merchant didn't update the subscription as that would require a recurring token which as has now been modified, but not yet saved.
 				return true;
 			}
+
+			// A subscription is not a Kustom order. Any Kustom order ID it carries was copied from the parent order.
+			return null;
 		}
 
 		if ( ! isset( $options['kom_auto_update'] ) || 'yes' === $options['kom_auto_update'] || $action ) {
@@ -357,7 +363,9 @@ class OrderManagement {
 			// Retrieve Kustom order first.
 			$klarna_order = $this->retrieve_klarna_order( $order_id );
 			if ( is_wp_error( $klarna_order ) ) {
-				$order->add_order_note( 'Kustom order could not be updated due to an error.' );
+				// translators: %s: Error message from Kustom.
+				$note = sprintf( __( 'Kustom order could not be updated due to an error: %s.', 'klarna-checkout-for-woocommerce' ), $klarna_order->get_error_message() );
+				$order->add_order_note( $this->format_error_note( $note, $klarna_order ) );
 				$order->save();
 
 				return new \WP_Error( 'object_error', 'Kustom order object is of type WP_Error.', $klarna_order );
@@ -385,7 +393,7 @@ class OrderManagement {
 						$order_note = __( 'Could not update Kustom order lines. An unknown error occurred.', 'klarna-checkout-for-woocommerce' );
 					}
 
-					$order->add_order_note( $order_note );
+					$order->add_order_note( $this->format_error_note( $order_note, $response ) );
 					$order->save();
 					return new \WP_Error( 'unknown_error', 'Response object is of type WP_Error.', $response );
 				}
@@ -445,7 +453,9 @@ class OrderManagement {
 			$klarna_order = $this->retrieve_klarna_order( $order_id );
 
 			if ( is_wp_error( $klarna_order ) ) {
-				$order->update_status( 'on-hold', 'Kustom order could not be captured due to an error.' );
+				// translators: %s: Error message from Kustom.
+				$note = sprintf( __( 'Kustom order could not be captured due to an error: %s.', 'klarna-checkout-for-woocommerce' ), $klarna_order->get_error_message() );
+				$this->put_on_hold( $order, $this->format_error_note( $note, $klarna_order ) );
 				return new \WP_Error( 'object_error', 'Kustom order object is of type WP_Error.', $klarna_order );
 			}
 			// Check if order is pending review.
@@ -495,7 +505,8 @@ class OrderManagement {
 
 				/* The suggested approach by Kustom is to try again after some time. If that still fails, the merchant should inform the customer, and ask them to either "create a new subscription or add funds to their payment method if they wish to continue." */
 				if ( 'PAYMENT_METHOD_FAILED' === $kustom_error_code ) {
-					$order->update_status( 'on-hold', __( 'Kustom could not charge the customer. Please try again later. If that still fails, the customer may have to create a new subscription or add funds to their payment method if they wish to continue.', 'klarna-checkout-for-woocommerce' ) );
+					$note = __( 'Kustom could not charge the customer. Please try again later. If that still fails, the customer may have to create a new subscription or add funds to their payment method if they wish to continue.', 'klarna-checkout-for-woocommerce' );
+					$this->put_on_hold( $order, $this->format_error_note( $note, $response ) );
 					return new \WP_Error( 'capture_failed', 'Capture failed. Please try again later.' );
 				}
 
@@ -508,7 +519,8 @@ class OrderManagement {
 				}
 
 				// translators: %s: Error message from Kustom.
-				$order->update_status( 'on-hold', sprintf( __( 'Could not capture Kustom order. %s', 'klarna-checkout-for-woocommerce' ), $error_message ) );
+				$note = sprintf( __( 'Could not capture Kustom order. %s', 'klarna-checkout-for-woocommerce' ), $error_message );
+				$this->put_on_hold( $order, $this->format_error_note( $note, $response ) );
 				return new \WP_Error( 'capture_failed', 'Capture failed.', $error_message );
 			}
 		}
@@ -528,7 +540,7 @@ class OrderManagement {
 		$order = wc_get_order( $order_id );
 
 		// If the order was not paid using Kustom Checkout, return the original result.
-		if ( 'kco' !== $order->get_payment_method() ) {
+		if ( ! OrderUtility::is_kustom_order( $order ) ) {
 			return $result;
 		}
 
@@ -542,8 +554,9 @@ class OrderManagement {
 			return new \WP_Error( 'order_sync_off', 'Order management is disabled' );
 		}
 
-		// Do nothing if Kustom order is not captured.
-		if ( ! $order->get_meta( '_wc_klarna_capture_id', true ) ) {
+		// Do nothing if Kustom order is not captured. An in-person payment is captured
+		// by Kustom at the tap, so it has no capture of ours; its status is checked below.
+		if ( ! $order->get_meta( '_wc_klarna_capture_id', true ) && ! OrderUtility::is_in_person_order( $order ) ) {
 			$order->add_order_note( __( 'Kustom order has not been captured and cannot be refunded.', 'klarna-checkout-for-woocommerce' ) );
 			$order->save();
 
@@ -555,10 +568,12 @@ class OrderManagement {
 
 		if ( is_wp_error( $klarna_order ) ) {
 			// translators: %s Kustom error message.
-			$order->add_order_note( \sprintf( __( 'Could not refund Kustom order. %s.', 'klarna-checkout-for-woocommerce' ), $klarna_order->get_error_message() ) );
+			$message = \sprintf( __( 'Could not refund Kustom order. %s.', 'klarna-checkout-for-woocommerce' ), $klarna_order->get_error_message() );
+			$order->add_order_note( $message );
 			$order->save();
 
-			return new \WP_Error( 'object_error', 'Kustom order object is of type WP_Error.', $klarna_order );
+			// WooCommerce shows this message to the merchant, so it has to say what went wrong.
+			return new \WP_Error( 'object_error', $message, $klarna_order );
 		}
 
 		// We've checked for the metadata `_wc_klarna_capture_id`, now we check for the Kustom status.
@@ -580,7 +595,23 @@ class OrderManagement {
 			return new \WP_Error( 'invalid_refund_order', 'Refund order is not valid.' );
 		}
 
-		$return_fee = $this->get_return_fee_from_post();
+		// An in-person refund is fiscally registered on a device with an open cash register.
+		$refund_device = null;
+		if ( OrderUtility::is_in_person_order( $order ) ) {
+			$refundable    = RefundLines::validate( $order, $refund_order, $amount );
+			$refund_device = is_wp_error( $refundable ) ? $refundable : RefundDevice::for_order( $order );
+
+			if ( is_wp_error( $refund_device ) ) {
+				// translators: %s Kustom error message.
+				$order->add_order_note( \sprintf( __( 'Could not refund Kustom order. %s.', 'klarna-checkout-for-woocommerce' ), rtrim( $refund_device->get_error_message(), '.' ) ) );
+				$order->save();
+
+				return $refund_device;
+			}
+		}
+
+		// A return fee matches no line of the sale, which the extended API refuses.
+		$return_fee = $refund_device ? array() : $this->get_return_fee_from_post();
 		$request    = new RequestPostRefund(
 			$this,
 			array(
@@ -589,16 +620,18 @@ class OrderManagement {
 				'refund_reason' => $reason,
 				'return_fee'    => $return_fee,
 				'refund_id'     => $refund_order_id,
+				'device_id'     => $refund_device['kco_id'] ?? '',
 			)
 		);
 
 		$response = $request->request();
 		if ( is_wp_error( $response ) ) {
 			// translators: %s Kustom error message.
-			$order->add_order_note( \sprintf( __( 'Could not refund Kustom order. %s.', 'klarna-checkout-for-woocommerce' ), $response->get_error_message() ) );
+			$message = \sprintf( __( 'Could not refund Kustom order. %s.', 'klarna-checkout-for-woocommerce' ), rtrim( $response->get_error_message(), '.' ) );
+			$order->add_order_note( $message );
 			$order->save();
 
-			return new \WP_Error( 'unknown_error', 'Response object is of type WP_Error.', $response );
+			return new \WP_Error( 'unknown_error', $message, $response );
 		}
 
 		/**
@@ -626,6 +659,12 @@ class OrderManagement {
 		$formatted_text = \sprintf( $text, wc_price( $amount, array( 'currency' => $order->get_currency() ) ) );
 		$order->add_order_note( "$formatted_text." );
 
+		if ( $refund_device ) {
+			$device_name = empty( $refund_device['name'] ) ? $refund_device['kco_id'] : $refund_device['name'];
+			// translators: %s: the name of the POS device.
+			$order->add_order_note( \sprintf( __( 'The refund was registered on the Kustom POS device %s.', 'klarna-checkout-for-woocommerce' ), $device_name ) );
+		}
+
 		return true;
 	}
 
@@ -646,6 +685,58 @@ class OrderManagement {
 		$klarna_order = $request->request();
 
 		return $klarna_order;
+	}
+
+	/**
+	 * Puts the order on hold with a note, keeping the note when the order is already on hold.
+	 *
+	 * @param \WC_Order $order The order.
+	 * @param string    $note  The order note.
+	 * @return void
+	 */
+	private function put_on_hold( $order, $note ) {
+		// WooCommerce drops the update_status() note when the status does not change, e.g. on a retried capture.
+		if ( $order->has_status( 'on-hold' ) ) {
+			$order->add_order_note( $note );
+			$order->save();
+			return;
+		}
+
+		$order->update_status( 'on-hold', $note );
+	}
+
+	/**
+	 * Appends Kustom's error code and correlation ID from a failed request to an order note.
+	 *
+	 * @param string    $note  The order note.
+	 * @param \WP_Error $error The error returned by a request.
+	 * @return string
+	 */
+	private function format_error_note( $note, $error ) {
+		return trim( $note . ' ' . $this->get_error_details( $error ) );
+	}
+
+	/**
+	 * Formats Kustom's error code and correlation ID from a failed request for an order note.
+	 *
+	 * @param \WP_Error $error The error returned by a request.
+	 * @return string Empty when Kustom returned neither, for example on a timeout.
+	 */
+	private function get_error_details( $error ) {
+		$body    = (array) $error->get_error_data( 'klarna_error_body' );
+		$details = array();
+
+		if ( ! empty( $body['error_code'] ) ) {
+			// translators: %s: Kustom error code.
+			$details[] = sprintf( __( 'Error code: %s.', 'klarna-checkout-for-woocommerce' ), sanitize_text_field( $body['error_code'] ) );
+		}
+
+		if ( ! empty( $body['correlation_id'] ) ) {
+			// translators: %s: Kustom correlation ID.
+			$details[] = sprintf( __( 'Correlation ID: %s.', 'klarna-checkout-for-woocommerce' ), sanitize_text_field( $body['correlation_id'] ) );
+		}
+
+		return implode( ' ', $details );
 	}
 
 	/**
