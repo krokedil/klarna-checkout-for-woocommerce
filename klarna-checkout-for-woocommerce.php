@@ -38,6 +38,7 @@ use Krokedil\KustomCheckout\ShippingAssistant\ShippingAssistant;
 use Krokedil\KustomCheckout\Elements\Elements;
 use Krokedil\KustomCheckout\Express\Express;
 use Krokedil\KustomCheckout\Compatibility\YITHGiftCards;
+use Krokedil\KustomCheckout\Admin\SetupChecks;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -163,6 +164,13 @@ if ( ! class_exists( 'KCO' ) ) {
 		 * @var Express $express
 		 */
 		public $express;
+
+		/**
+		 * Store setup checks.
+		 *
+		 * @var SetupChecks $setup_checks
+		 */
+		public $setup_checks;
 
 		/**
 		 * Reference to the credentials migration class.
@@ -361,6 +369,7 @@ if ( ! class_exists( 'KCO' ) ) {
 			$this->elements           = new Elements();
 			$this->express            = new Express();
 			$this->in_person_payments = new InPersonPayments();
+			$this->setup_checks       = new SetupChecks();
 
 			YITHGiftCards::init();
 
