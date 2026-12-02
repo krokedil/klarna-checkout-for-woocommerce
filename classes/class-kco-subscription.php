@@ -481,17 +481,8 @@ class KCO_Subscription {
 			$error_message = $create_order_response->get_error_message();
 			// Translators: Error message.
 			$note     = sprintf( __( 'Subscription payment failed with Kustom. Message: %1$s', 'klarna-checkout-for-woocommerce' ), $error_message );
-			$mismatch = ( new KCO_Request_Order() )->get_order_total_mismatch( $order_id );
-			if ( $mismatch ) {
-				$price_args = array( 'currency' => $renewal_order->get_currency() );
-				$note      .= ' ' . sprintf(
-					// translators: %1$s: Order total, %2$s: Sum of the order lines.
-					__( 'The order total (%1$s) does not match the sum of the order lines (%2$s). Recalculate the order totals and try again.', 'klarna-checkout-for-woocommerce' ),
-					wc_price( $mismatch['order_amount'] / 100, $price_args ),
-					wc_price( $mismatch['lines_amount'] / 100, $price_args )
-				);
-			}
-			$renewal_order->add_order_note( $note );
+			$mismatch = ( new KCO_Request_Order() )->get_order_total_mismatch_message( $order_id );
+			$renewal_order->add_order_note( trim( "$note $mismatch" ) );
 			$renewal_order->update_status( 'failed' );
 		}
 	}

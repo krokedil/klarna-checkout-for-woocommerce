@@ -52,23 +52,26 @@ class KCO_Request_Order {
 	}
 
 	/**
-	 * Gets the order amount and the order lines total when they differ by more than rounding.
+	 * Explains why Kustom rejects the order when its total differs from its lines by more than rounding.
 	 *
 	 * @param int $order_id The WooCommerce order id.
-	 * @return array{order_amount: int, lines_amount: int}|null Amounts in minor units, or null when they match.
+	 * @return string The explanation, or an empty string when the totals match.
 	 */
-	public function get_order_total_mismatch( $order_id ) {
+	public function get_order_total_mismatch_message( $order_id ) {
 		$order_amount = intval( $this->get_order_amount( $order_id ) );
 		// A fresh instance, so building the lines does not add to this instance's total_tax.
 		$lines_amount = $this->get_lines_amount( ( new self() )->get_order_lines( $order_id ) );
 
 		if ( $order_amount === $lines_amount ) {
-			return null;
+			return '';
 		}
 
-		return array(
-			'order_amount' => $order_amount,
-			'lines_amount' => $lines_amount,
+		$price_args = array( 'currency' => wc_get_order( $order_id )->get_currency() );
+		return sprintf(
+			// translators: %1$s: Order total, %2$s: Sum of the order lines.
+			__( 'The order total (%1$s) does not match the sum of the order lines (%2$s). Recalculate the order totals and try again.', 'klarna-checkout-for-woocommerce' ),
+			wc_price( $order_amount / 100, $price_args ),
+			wc_price( $lines_amount / 100, $price_args )
 		);
 	}
 
