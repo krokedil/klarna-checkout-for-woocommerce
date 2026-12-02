@@ -7,7 +7,7 @@ Tested up to: 7.1
 Requires PHP: 7.4
 WC requires at least: 9.7.0
 WC tested up to: 11.3.1
-Stable tag: 2.24.3
+Stable tag: 2.25.0
 License: GPLv3 or later
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -50,6 +50,22 @@ Kustom Checkout works for merchants in Sweden, Finland, Norway, Germany, Austria
 For help setting up and configuring Kustom Checkout for WooCommerce please refer to our [documentation](https://docs.krokedil.com/kustom-checkout-for-woocommerce/).
 
 == Changelog ==
+= 2026-12-02    - version 2.25.0 =
+* Feature       - Added support for Kustom In-Person Payments. Stores can set up and manage their payment devices, and staff can create a payment session from WooCommerce and send it to a linked device for the customer to pay on.
+* Feature       - Added an "Always use Kustom Checkout" setting that keeps Kustom Checkout selected and hides the "Select another payment method" button.
+* Feature       - Added the "kco_checkout_scope" filter. Return "PAYMENT" to use Kustom's payment only mode, which hides the email and address forms.
+* Feature       - Added a check of the store settings Kustom Checkout requires, shown in the settings sidebar, the system status report and an admin notice that cannot be dismissed when a required setting is missing.
+* Tweak         - The confirmation lock that prevents duplicate order confirmations is now on by default. Return false from the "kco_wc_lock_confirmation" filter to turn it off.
+* Tweak         - The order note for a failed capture or order update now includes the error code and correlation ID from Kustom, and is also added when the order is already on hold.
+* Fix           - Resolved an issue where subscription orders were not processed correctly when using the blocks-based checkout.
+* Fix           - Fixed an issue where saving a subscription sent a failing order update to Kustom and added the order note "Kustom order could not be updated due to an error." to the subscription.
+* Fix           - Fixed an issue where the order note for a rejected capture was missing the remaining authorized amount and the retry advice.
+* Fix           - Fixed Kustom captures failing with "Captured amount is higher than the remaining authorized amount" for orders paid partly with a YITH gift card, when the order was set to completed from the edit order page.
+* Fix           - The Kustom Shipping Assistant shipping option callback now takes the shipping price from Kustom, not the request. Thanks to kta1kri (https://github.com/kta1kri) for reporting the issue.
+* Fix           - Fixed broken links to the plugin documentation in the settings page, the Kustom Shipping Assistant tax discrepancy order note and the admin sidebar, which led to pages that no longer exist.
+* Fix           - The Kustom log now says why a Checkout block purchase was refused at validation, for example a cart hash mismatch.
+* Fix           - Fixed an issue where a repeated redirect to the confirmation page was not written to the log.
+
 = 2026-11-24    - version 2.24.3 =
 * Fix           - Fixed block checkout purchases being rejected with "invalid payment" on WooCommerce 11.3.1, where the Store API no longer accepted the cart token Kustom Checkout created and saw an empty cart. Tokens already stored on open sessions and Kustom orders are re-issued automatically.
 
@@ -313,7 +329,7 @@ For help setting up and configuring Kustom Checkout for WooCommerce please refer
 * Tweak         - Added Germany (DE) to the list of countries that allow sale to B2B and B2C customers from the same checkout session.
 
 = 2024.09.03    - version 2.13.0 =
-* Feature       - Added the ['kco_customer_type_changed'](https://docs.krokedil.com/klarna-checkout-for-woocommerce/customization/hooks-action-filter/#customer-type-changed) action hook that is triggered whenever the customer switches between organization and person in the checkout.
+* Feature       - Added the ['kco_customer_type_changed'](https://docs.krokedil.com/kustom-checkout-for-woocommerce/customization/hooks-action-filter/#customer-type-changed) action hook that is triggered whenever the customer switches between organization and person in the checkout.
 * Tweak         - The view should no longer scroll up before the customer is redirected to the confirmation page unless an error notice has to be shown.
 * Tweak         – You can now overwrite the recurring payment token from the admin Subscription page.
 * Fix           - Fixed an issue where updating the payment method on a Klarna subscription would cause the renewal to fail.
@@ -349,7 +365,7 @@ For help setting up and configuring Kustom Checkout for WooCommerce please refer
 * Fix           - Bumped the plugin version.
 
 = 2024.01.29    - version 2.12.0 =
-* Feature       - Added a new checkout flow: redirect. The redirect flow replaces the current embedded checkout, and redirects the customer to [Klarna's hosted payment page](https://docs.kustom.co/v3/hosted-payment-page) ("HPP"). Please refer to [our documentation](https://docs.krokedil.com/klarna-checkout-for-woocommerce/get-started/introduction/#checkout-flow-setting) on how to enable this setting.
+* Feature       - Added a new checkout flow: redirect. The redirect flow replaces the current embedded checkout, and redirects the customer to [Klarna's hosted payment page](https://docs.kustom.co/v3/hosted-payment-page) ("HPP"). Please refer to [our documentation](https://docs.krokedil.com/kustom-checkout-for-woocommerce/setup-and-configuration/configuration/#checkout-flow-setting) on how to enable this setting.
 
 = 2024.01.08    - version 2.11.7 =
 * Enhancement   - Improved performance when redirecting to confirmation page.
@@ -781,7 +797,7 @@ For help setting up and configuring Kustom Checkout for WooCommerce please refer
 * Fix			- Reverted change to the validation callback URL from site to home URL. We are now using the home_url again.
 
 = 2019.07.03  	- version 1.10.2 =
-* Enhancement	- Added require_validate_callback_success to the API calls. This means that all orders have to get a valid response from your store on the validation callback to be able to be completed. For more info about this read here: https://docs.krokedil.com/article/287-klarna-checkout-faq
+* Enhancement	- Added require_validate_callback_success to the API calls. This means that all orders have to get a valid response from your store on the validation callback to be able to be completed. For more info about this read here: https://docs.krokedil.com/kustom-checkout-for-woocommerce/troubleshooting/faq/#customers-can-not-make-a-purchase-in-my-store-and-receives-the-error-sorry-this-purchase-cannot-be-processed
 * Enhancement	- Changed purchase_country to be based on customer billing address instead of store base address.
 * Enhancement	- Improved logging for subscription errors.
 * Enhancement	- Added saving of shipping phone and email to the order as _shipping_phone and _shipping_email meta fields for other plugins to use if needed.

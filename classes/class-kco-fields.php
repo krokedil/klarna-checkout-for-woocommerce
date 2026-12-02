@@ -5,6 +5,8 @@
  * @package Klarna_Checkout/Classes
  */
 
+use Krokedil\KustomCheckout\InPersonPayments\Settings\Fields as IppFields;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -58,6 +60,14 @@ class KCO_Fields {
 				'custom_attributes' => array(
 					'autocomplete' => 'off',
 				),
+			),
+			'force_payment_method'       => array(
+				'title'       => __( 'Always use Kustom Checkout', 'klarna-checkout-for-woocommerce' ),
+				'label'       => __( 'Always show Kustom Checkout on the checkout page', 'klarna-checkout-for-woocommerce' ),
+				'type'        => 'checkbox',
+				'description' => __( 'Keeps Kustom Checkout selected and hides the <em>Select another payment method</em> button. Other payment gateways stay enabled, so they can still be offered inside Kustom Checkout as external payment methods, for example Vipps. Applies to the classic checkout with the embedded checkout flow only. If Kustom Checkout fails to load, the customer is not switched to another payment method.', 'klarna-checkout-for-woocommerce' ),
+				'default'     => 'no',
+				'desc_tip'    => true,
 			),
 			'testmode'                   => array(
 				'title'       => __( 'Test mode', 'klarna-checkout-for-woocommerce' ),
@@ -153,7 +163,7 @@ class KCO_Fields {
 			'shipping_methods_in_iframe' => array(
 				'title'       => __( 'Shipping methods in iframe', 'klarna-checkout-for-woocommerce' ),
 				// translators: 1: Configuration link, 2: Tax settings link.
-				'label'       => sprintf( __( 'Display Shipping methods in Kustom iframe. Required when <b>Kustom Shipping Assistant</b> is enabled further down on this page. For setup, see the sections titled %1$s and %2$s in the documentation.', 'klarna-checkout-for-woocommerce' ), ( '<a href="https://docs.krokedil.com/kustom-checkout-for-woocommerce/get-started/kustom-shipping-assistant/#configuration" target="_blank">configuration</a>' ), ( '<a href="https://docs.krokedil.com/kustom-checkout-for-woocommerce/get-started/kustom-shipping-assistant/#tax-settings" target="_blank">tax settings</a>' ) ),
+				'label'       => sprintf( __( 'Display Shipping methods in Kustom iframe. Required when <b>Kustom Shipping Assistant</b> is enabled further down on this page. For setup, see the sections titled %1$s and %2$s in the documentation.', 'klarna-checkout-for-woocommerce' ), ( '<a href="https://docs.krokedil.com/kustom-checkout-for-woocommerce/setup-and-configuration/kustom-shipping-assistant/#configuration" target="_blank">configuration</a>' ), ( '<a href="https://docs.krokedil.com/kustom-checkout-for-woocommerce/setup-and-configuration/kustom-shipping-assistant/#tax-settings" target="_blank">tax settings</a>' ) ),
 				'type'        => 'checkbox',
 				'description' => __( 'If this option is checked, selection of shipping methods is done in Kustom iframe. Shipping price and name of the selected shipping method will still be displayed in WooCommerce order review.', 'klarna-checkout-for-woocommerce' ),
 				'default'     => 'no',
@@ -379,11 +389,31 @@ class KCO_Fields {
 			}
 			$settings = $new_settings;
 		}
+
+		$settings = self::insert_after( $settings, 'checkout_section_end', IppFields::fields() );
+
 		/**
 		 * Filters the Kustom Checkout gateway settings fields.
 		 *
 		 * @param array $settings The settings fields.
 		 */
 		return apply_filters( 'kco_wc_gateway_settings', $settings );
+	}
+
+	/**
+	 * Splice a set of fields in after a given key, keeping both key sets intact.
+	 *
+	 * @param array  $settings The settings to insert into.
+	 * @param string $after_key The key to insert after.
+	 * @param array  $fields The fields to insert.
+	 * @return array
+	 */
+	private static function insert_after( $settings, $after_key, $fields ) {
+		$offset = array_search( $after_key, array_keys( $settings ), true );
+		if ( false === $offset ) {
+			return $settings + $fields;
+		}
+
+		return array_merge( array_slice( $settings, 0, $offset + 1, true ), $fields, array_slice( $settings, $offset + 1, null, true ) );
 	}
 }

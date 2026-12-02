@@ -3,6 +3,7 @@ namespace Krokedil\KustomCheckout\OrderManagement\Request;
 
 use Krokedil\KustomCheckout\Logging\LogMasking;
 use Krokedil\KustomCheckout\OrderManagement\OrderManagement;
+use Krokedil\KustomCheckout\Utility\OrderUtility;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -190,7 +191,7 @@ abstract class Request {
 	protected function calculate_auth() {
 		$order = wc_get_order( $this->order_id );
 
-		if ( ! $order || 'kco' !== $order->get_payment_method() ) {
+		if ( ! OrderUtility::is_kustom_order( $order ) ) {
 			return new \WP_Error( 'wrong_gateway', 'This order was not created via Kustom Checkout for WooCommerce.' );
 		}
 
@@ -249,9 +250,12 @@ abstract class Request {
 			$error_message = "API Error {$response_code}";
 
 			if ( null !== $body && property_exists( $body, 'error_messages' ) ) {
-				$error_message = join( ' ', $body->error_messages );
+				// Callers end their notes with their own full stop.
+				$error_message = rtrim( join( ' ', $body->error_messages ), '.' );
 			}
 			$processed_response = new \WP_Error( $response_code, $error_message, $data );
+			// Keep the body so callers can branch on Kustom's error_code, as the checkout requests do.
+			$processed_response->add_data( (array) $body, 'klarna_error_body' );
 		} else { // Response is *not* an error!
 			$processed_response = $body;
 
