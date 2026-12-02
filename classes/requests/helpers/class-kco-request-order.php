@@ -48,7 +48,77 @@ class KCO_Request_Order {
 			array_push( $order_lines, $this->get_order_line_shipping( $order ) );
 		}
 
-		return array_values( $order_lines );
+		return $this->adjust_order_lines( $order, array_values( $order_lines ) );
+	}
+
+	/**
+	 * Gets the order amount and the order lines total when they differ by more than rounding.
+	 *
+	 * @param int $order_id The WooCommerce order id.
+	 * @return array{order_amount: int, lines_amount: int}|null Amounts in minor units, or null when they match.
+	 */
+	public function get_order_total_mismatch( $order_id ) {
+		$order_amount = intval( $this->get_order_amount( $order_id ) );
+		// A fresh instance, so building the lines does not add to this instance's total_tax.
+		$lines_amount = $this->get_lines_amount( ( new self() )->get_order_lines( $order_id ) );
+
+		if ( $order_amount === $lines_amount ) {
+			return null;
+		}
+
+		return array(
+			'order_amount' => $order_amount,
+			'lines_amount' => $lines_amount,
+		);
+	}
+
+	/**
+	 * Adds a surcharge line when the order lines differ from the order total by rounding only.
+	 *
+	 * @param WC_Order $order The WooCommerce order.
+	 * @param array    $order_lines The order lines.
+	 * @return array
+	 */
+	private function adjust_order_lines( WC_Order $order, array $order_lines ): array {
+		$difference = intval( $this->get_order_amount( $order->get_id() ) ) - $this->get_lines_amount( $order_lines );
+
+		// Each line rounds its amount and tax separately to the price decimals, so may be off by one price unit.
+		$tolerance = count( $order_lines ) * max( 1, 100 / pow( 10, wc_get_price_decimals() ) );
+
+		if ( 0 === $difference || abs( $difference ) > $tolerance ) {
+			return $order_lines;
+		}
+
+		/**
+		 * Filters the name of the surcharge order line added when the order lines do not match the order total.
+		 *
+		 * @param string $name The order line name. Default 'Surcharge'.
+		 */
+		$surcharge_name = apply_filters( 'kco_wc_surcharge_name', __( 'Surcharge', 'klarna-checkout-for-woocommerce' ) );
+
+		$order_lines[] = array(
+			'type'                  => 'surcharge',
+			'reference'             => 'added-surcharge',
+			'name'                  => $surcharge_name,
+			'quantity'              => 1,
+			'unit_price'            => $difference,
+			'tax_rate'              => 0,
+			'total_amount'          => $difference,
+			'total_discount_amount' => 0,
+			'total_tax_amount'      => 0,
+		);
+
+		return $order_lines;
+	}
+
+	/**
+	 * Gets the sum of the order lines, in minor units.
+	 *
+	 * @param array $order_lines The order lines.
+	 * @return int
+	 */
+	private function get_lines_amount( array $order_lines ): int {
+		return intval( round( array_sum( array_column( $order_lines, 'total_amount' ) ) ) );
 	}
 
 	/**
