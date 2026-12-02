@@ -8,7 +8,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Language-Team: Krokedil <info@krokedil.se>\n"
 "Last-Translator: Krokedil <info@krokedil.se>\n"
-"POT-Creation-Date: 2026-11-25 10:02+0000\n"
+"POT-Creation-Date: 2026-12-02 11:55+0000\n"
 "Report-Msgid-Bugs-To: http://krokedil.se\n"
 "X-Poedit-Basepath: ..\n"
 "X-Poedit-KeywordsList: __;_e;_ex:1,2c;_n:1,2;_n_noop:1,2;_nx:1,2,4c;_nx_noop:1,2,3c;_x:1,2c;esc_attr__;esc_attr_e;esc_attr_x:1,2c;esc_html__;esc_html_e;esc_html_x:1,2c\n"
@@ -17,24 +17,24 @@ msgstr ""
 "X-Poedit-SourceCharset: UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: ../klarna-checkout-for-woocommerce.php:193, ../klarna-checkout-for-woocommerce.php:203
+#: ../klarna-checkout-for-woocommerce.php:202, ../klarna-checkout-for-woocommerce.php:212
 msgid "Nope"
 msgstr ""
 
-#: ../klarna-checkout-for-woocommerce.php:251
+#: ../klarna-checkout-for-woocommerce.php:260
 msgid "Settings"
 msgstr ""
 
-#: ../klarna-checkout-for-woocommerce.php:252
+#: ../klarna-checkout-for-woocommerce.php:261
 msgid "Support"
 msgstr ""
 
-#: ../klarna-checkout-for-woocommerce.php:478, ../klarna-checkout-for-woocommerce.php:488
+#: ../klarna-checkout-for-woocommerce.php:489, ../klarna-checkout-for-woocommerce.php:499
 msgid "Your installation of Kustom Checkout for WooCommerce is not complete. If you installed this plugin directly from Github please refer to the README.DEV.md file in the plugin."
 msgstr ""
 
 #. translators: Kustom order ID.
-#: ../classes/class-kco-api-callbacks.php:143, ../includes/kco-functions.php:701
+#: ../classes/class-kco-api-callbacks.php:143, ../includes/kco-functions.php:702
 msgid "Kustom order is under review, order ID: %s."
 msgstr ""
 
@@ -42,7 +42,7 @@ msgstr ""
 msgid "Kustom Checkout order was rejected."
 msgstr ""
 
-#: ../classes/class-kco-api-callbacks.php:129, ../includes/kco-functions.php:686
+#: ../classes/class-kco-api-callbacks.php:129, ../includes/kco-functions.php:687
 msgid "Payment via Kustom Checkout, order ID: %s"
 msgstr ""
 
@@ -107,343 +107,355 @@ msgid "Customize the <em>Select another payment method</em> button text that is 
 msgstr ""
 
 #: ../classes/class-kco-fields.php:65
-msgid "Test mode"
+msgid "Always use Kustom Checkout"
 msgstr ""
 
 #: ../classes/class-kco-fields.php:66
-msgid "Enable Test Mode"
+msgid "Always show Kustom Checkout on the checkout page"
 msgstr ""
 
 #: ../classes/class-kco-fields.php:68
-msgid "Place the payment gateway in test mode using test API keys."
+msgid "Keeps Kustom Checkout selected and hides the <em>Select another payment method</em> button. Other payment gateways stay enabled, so they can still be offered inside Kustom Checkout as external payment methods, for example Vipps. Applies to the classic checkout with the embedded checkout flow only. If Kustom Checkout fails to load, the customer is not switched to another payment method."
 msgstr ""
 
 #: ../classes/class-kco-fields.php:73
-msgid "Logging"
+msgid "Test mode"
 msgstr ""
 
 #: ../classes/class-kco-fields.php:74
-msgid "Log debug messages"
+msgid "Enable Test Mode"
 msgstr ""
 
 #: ../classes/class-kco-fields.php:76
-msgid "Save debug messages to the WooCommerce System Status log."
+msgid "Place the payment gateway in test mode using test API keys."
 msgstr ""
 
 #: ../classes/class-kco-fields.php:81
-msgid "Checkout layout"
+msgid "Logging"
+msgstr ""
+
+#: ../classes/class-kco-fields.php:82
+msgid "Log debug messages"
 msgstr ""
 
 #: ../classes/class-kco-fields.php:84
+msgid "Save debug messages to the WooCommerce System Status log."
+msgstr ""
+
+#: ../classes/class-kco-fields.php:89
+msgid "Checkout layout"
+msgstr ""
+
+#: ../classes/class-kco-fields.php:92
 msgid "One column checkout"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:85
+#: ../classes/class-kco-fields.php:93
 msgid "Two column checkout (Kustom Checkout in right column)"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:86
+#: ../classes/class-kco-fields.php:94
 msgid "Two column checkout (Kustom Checkout in left column)"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:87
+#: ../classes/class-kco-fields.php:95
 msgid "Two column checkout (Kustom Checkout in left column) - Storefront light"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:99
+#: ../classes/class-kco-fields.php:107
 msgid "Production Kustom API Username"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:101, ../classes/class-kco-fields.php:111, ../classes/class-kco-fields.php:121, ../classes/class-kco-fields.php:131
+#: ../classes/class-kco-fields.php:109, ../classes/class-kco-fields.php:119, ../classes/class-kco-fields.php:129, ../classes/class-kco-fields.php:139
 msgid "Use API username and API password you downloaded in the Kustom Merchant Portal. Don’t use your email address."
 msgstr ""
 
-#: ../classes/class-kco-fields.php:109
+#: ../classes/class-kco-fields.php:117
 msgid "Production Kustom API Password"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:119
+#: ../classes/class-kco-fields.php:127
 msgid "Test Kustom API Username"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:129
+#: ../classes/class-kco-fields.php:137
 msgid "Test Kustom API Password"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:143
+#: ../classes/class-kco-fields.php:151
 msgid "Shipping settings"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:148
+#: ../classes/class-kco-fields.php:156
 msgid "Separate shipping address"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:149
+#: ../classes/class-kco-fields.php:157
 msgid "Allow separate shipping address"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:151
+#: ../classes/class-kco-fields.php:159
 msgid "If this option is checked, customers will be able to enter shipping address different than their billing address in checkout."
 msgstr ""
 
-#: ../classes/class-kco-fields.php:156
+#: ../classes/class-kco-fields.php:164
 msgid "Shipping methods in iframe"
 msgstr ""
 
 #. translators: 1: Configuration link, 2: Tax settings link.
-#: ../classes/class-kco-fields.php:158
+#: ../classes/class-kco-fields.php:166
 msgid "Display Shipping methods in Kustom iframe. Required when <b>Kustom Shipping Assistant</b> is enabled further down on this page. For setup, see the sections titled %1$s and %2$s in the documentation."
 msgstr ""
 
-#: ../classes/class-kco-fields.php:160
+#: ../classes/class-kco-fields.php:168
 msgid "If this option is checked, selection of shipping methods is done in Kustom iframe. Shipping price and name of the selected shipping method will still be displayed in WooCommerce order review."
 msgstr ""
 
-#: ../classes/class-kco-fields.php:165
+#: ../classes/class-kco-fields.php:173
 msgid "Shipping details"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:166
+#: ../classes/class-kco-fields.php:174
 msgid "Shipping details note shown to customer"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:168
+#: ../classes/class-kco-fields.php:176
 msgid "Will be shown to customer in thank you page."
 msgstr ""
 
-#: ../classes/class-kco-fields.php:180
+#: ../classes/class-kco-fields.php:188
 msgid "Checkout settings"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:185
+#: ../classes/class-kco-fields.php:193
 msgid "Product URLs"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:187
+#: ../classes/class-kco-fields.php:195
 msgid "Send product and product image URLs to Kustom"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:192
+#: ../classes/class-kco-fields.php:200
 msgid "Date of birth mandatory"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:193
+#: ../classes/class-kco-fields.php:201
 msgid "Make customer date of birth mandatory"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:195
+#: ../classes/class-kco-fields.php:203
 msgid "If checked, the customer cannot skip date of birth."
 msgstr ""
 
-#: ../classes/class-kco-fields.php:200
+#: ../classes/class-kco-fields.php:208
 msgid "National identification number mandatory"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:201
+#: ../classes/class-kco-fields.php:209
 msgid "Makes the validation of national identification numbers mandatory for customers."
 msgstr ""
 
-#: ../classes/class-kco-fields.php:203
+#: ../classes/class-kco-fields.php:211
 msgid "If checked, the customer will have to complete a validation process for the national identification number ( SE, NO, FI and DK only ). This will also make national identification numbers mandatory."
 msgstr ""
 
-#: ../classes/class-kco-fields.php:208
+#: ../classes/class-kco-fields.php:216
 msgid "Allowed Customer Types"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:211
+#: ../classes/class-kco-fields.php:219
 msgid "B2C only"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:212
+#: ../classes/class-kco-fields.php:220
 msgid "B2B only"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:213
+#: ../classes/class-kco-fields.php:221
 msgid "B2C & B2B (defaults to B2C)"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:214
+#: ../classes/class-kco-fields.php:222
 msgid "B2B & B2C (defaults to B2B)"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:216
+#: ../classes/class-kco-fields.php:224
 msgid "Select if you want to sell both to consumers and companies or only to one of them (available for SE, NO, FI and DE). You need to contact Kustom directly to activate this with your account."
 msgstr ""
 
-#: ../classes/class-kco-fields.php:221
+#: ../classes/class-kco-fields.php:229
 msgid "Title mandatory (GB)"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:222
+#: ../classes/class-kco-fields.php:230
 msgid "Make customer title mandatory"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:224
+#: ../classes/class-kco-fields.php:232
 msgid "If unchecked, title becomes optional. Only available for orders for country GB."
 msgstr ""
 
-#: ../classes/class-kco-fields.php:229
+#: ../classes/class-kco-fields.php:237
 msgid "Show prefill consent notice"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:230
+#: ../classes/class-kco-fields.php:238
 msgid "Only applicable for stores based in Germany and Austria."
 msgstr ""
 
-#: ../classes/class-kco-fields.php:231
+#: ../classes/class-kco-fields.php:239
 msgid "Show a notice in the checkout asking for consent to prefill the checkout form"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:236
+#: ../classes/class-kco-fields.php:244
 msgid "Display quantity fields"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:237
+#: ../classes/class-kco-fields.php:245
 msgid "Display the quantity selection fields on the checkout page"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:239
+#: ../classes/class-kco-fields.php:247
 msgid "If this option is checked, the customer will be able to change the quantity of a product purchased on the checkout page as they would on the cart page."
 msgstr ""
 
-#: ../classes/class-kco-fields.php:244
+#: ../classes/class-kco-fields.php:252
 msgid "Display on free orders"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:245
+#: ../classes/class-kco-fields.php:253
 msgid "Display Kustom Checkout even when the order total is 0"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:247
+#: ../classes/class-kco-fields.php:255
 msgid "If unchecked, the standard WooCommerce checkout is shown when the order total is 0, for example after a 100% discount coupon."
 msgstr ""
 
-#: ../classes/class-kco-fields.php:252
+#: ../classes/class-kco-fields.php:260
 msgid "Display subtotal details"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:255
+#: ../classes/class-kco-fields.php:263
 msgid "In the WooCommerce order review"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:256
+#: ../classes/class-kco-fields.php:264
 msgid "In the Kustom Checkout iFrame"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:257
+#: ../classes/class-kco-fields.php:265
 msgid "In both"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:259
+#: ../classes/class-kco-fields.php:267
 msgid "Select how you want to show the subtotal details on the checkout page."
 msgstr ""
 
-#: ../classes/class-kco-fields.php:268
+#: ../classes/class-kco-fields.php:276
 msgid "Color Settings"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:273
+#: ../classes/class-kco-fields.php:281
 msgid "Checkout button color"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:275
+#: ../classes/class-kco-fields.php:283
 msgid "Checkout page button color"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:280
+#: ../classes/class-kco-fields.php:288
 msgid "Checkout button text color"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:282
+#: ../classes/class-kco-fields.php:290
 msgid "Checkout page button text color"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:287
+#: ../classes/class-kco-fields.php:295
 msgid "Checkout checkbox color"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:289
+#: ../classes/class-kco-fields.php:297
 msgid "Checkout page checkbox color"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:294
+#: ../classes/class-kco-fields.php:302
 msgid "Checkout checkbox checkmark color"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:296
+#: ../classes/class-kco-fields.php:304
 msgid "Checkout page checkbox checkmark color"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:301
+#: ../classes/class-kco-fields.php:309
 msgid "Checkout header color"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:303
+#: ../classes/class-kco-fields.php:311
 msgid "Checkout page header color"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:308
+#: ../classes/class-kco-fields.php:316
 msgid "Checkout link color"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:310
+#: ../classes/class-kco-fields.php:318
 msgid "Checkout page link color"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:315
+#: ../classes/class-kco-fields.php:323
 msgid "Checkout radius border (px)"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:317
+#: ../classes/class-kco-fields.php:325
 msgid "Checkout page radius border in pixels"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:334
+#: ../classes/class-kco-fields.php:342
 msgid "Checkout flow"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:337
+#: ../classes/class-kco-fields.php:345
 msgid "Embedded"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:338
+#: ../classes/class-kco-fields.php:346
 msgid "Redirect"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:340
+#: ../classes/class-kco-fields.php:348
 msgid "<strong>Embedded:</strong> the checkout is embedded in the WooCommerce checkout page and partially replaces the checkout form. <strong>Redirect:</strong> the customer is redirected to a payment page hosted by Kustom"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:362
+#: ../classes/class-kco-fields.php:370
 msgid "Checkout privacy policy text"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:363
+#: ../classes/class-kco-fields.php:371
 msgid "Select if you want to show the <em>Checkout privacy policy</em> text on the checkout page, and where you want to display it."
 msgstr ""
 
-#: ../classes/class-kco-fields.php:367
+#: ../classes/class-kco-fields.php:375
 msgid "Do not display"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:368
+#: ../classes/class-kco-fields.php:376
 msgid "Display above checkout"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:369
+#: ../classes/class-kco-fields.php:377
 msgid "Display below checkout"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:373
+#: ../classes/class-kco-fields.php:381
 msgid "Terms and conditions checkbox"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:374
+#: ../classes/class-kco-fields.php:382
 msgid "Add a terms and conditions checkbox inside Kustom Checkout iframe"
 msgstr ""
 
-#: ../classes/class-kco-fields.php:376
+#: ../classes/class-kco-fields.php:384
 msgid "To change the text navigate to → Appearance → Customize → WooCommerce → Checkout."
 msgstr ""
 
@@ -522,51 +534,55 @@ msgstr ""
 msgid "Subscription payment made with Kustom. Kustom order id: %s"
 msgstr ""
 
-#: ../classes/class-kco-subscription.php:624
+#: ../classes/class-kco-subscription.php:629
 msgid "Kustom recurring token"
 msgstr ""
 
 #. translators: %s Kustom recurring token.
-#: ../classes/class-kco-subscription.php:696
+#: ../classes/class-kco-subscription.php:701
 msgid "Payment method changed via Kustom Checkout. New recurring token for subscription: %s"
 msgstr ""
 
-#: ../classes/class-kco-subscription.php:743
+#: ../classes/class-kco-subscription.php:748
 msgid "Thank you, your subscription payment method is now updated."
 msgstr ""
 
-#: ../classes/class-kco-templates.php:185
+#: ../classes/class-kco-templates.php:210
+msgid "Kustom Checkout is not available at the moment. Please try again later or contact the store for assistance."
+msgstr ""
+
+#: ../classes/class-kco-templates.php:214
 msgid "Kustom Checkout is not available. Please choose a different payment option or contact the store for assistance."
 msgstr ""
 
-#: ../includes/kco-functions.php:185
+#: ../includes/kco-functions.php:186
 msgid "Select another payment method"
 msgstr ""
 
-#: ../includes/kco-functions.php:712
+#: ../includes/kco-functions.php:713
 msgid "Waiting for verification from Kustom's push notification"
 msgstr ""
 
-#: ../includes/kco-functions.php:707
+#: ../includes/kco-functions.php:708
 msgid "Kustom Checkout order was rejected"
 msgstr ""
 
 #. translators: 1: Kustom order total, 2: WooCommerce order total.
-#: ../includes/kco-functions.php:757
+#: ../includes/kco-functions.php:758
 msgid "Kustom order total (%1$s) does not match WooCommerce order total (%2$s). Please verify the order with Kustom before processing."
 msgstr ""
 
-#: ../includes/kco-functions.php:787
+#: ../includes/kco-functions.php:788
 msgid "A mismatch between the WooCommerce and Kustom orders was identified. Please verify the order in the Kustom merchant portal before processing."
 msgstr ""
 
 #. translators: %1$s: Product name, %2$d: Expected quantity, %3$d: Found quantity.
-#: ../includes/kco-functions.php:838
+#: ../includes/kco-functions.php:839
 msgid "The product \"%1$s\" has a quantity mismatch. Expected %2$d found %3$d."
 msgstr ""
 
 #. translators: %s: Product name.
-#: ../includes/kco-functions.php:848
+#: ../includes/kco-functions.php:849
 msgid "The product \"%s\" was not found in the Kustom order."
 msgstr ""
 
@@ -575,29 +591,37 @@ msgstr ""
 msgid "The Kustom order was placed as order %s instead, because the cart changed."
 msgstr ""
 
-#: ../classes/admin/class-kco-admin-notices.php:90
-msgid "You need to specify a terms page in WooCommerce Settings to be able to use Kustom Checkout. "
-msgstr ""
-
-#: ../classes/admin/class-kco-admin-notices.php:90, ../classes/admin/class-kco-admin-notices.php:107, ../classes/admin/class-kco-admin-notices.php:127, ../classes/admin/class-kco-admin-notices.php:146, ../classes/admin/class-kco-admin-notices.php:209
-msgid "Read more here. "
-msgstr ""
-
-#: ../classes/admin/class-kco-admin-notices.php:107
-msgid "You need to enable and configure https to be able to use Kustom Checkout. "
-msgstr ""
-
 #. translators: %s: URL.
-#: ../classes/admin/class-kco-admin-notices.php:127
+#: ../classes/admin/class-kco-admin-notices.php:86
 msgid "It looks like you are using the Autoptimize plugin and have enabled their <i>Optimize shop cart/checkout</i> setting. This might cause conflicts with the Kustom Checkout plugin. You can deactivate this feature in the  <a href=\"%s\">Autoptimize settings page</a> (<i>→ Show advanced settings → Misc section</i>). "
 msgstr ""
 
-#: ../classes/admin/class-kco-admin-notices.php:146
+#: ../classes/admin/class-kco-admin-notices.php:86, ../classes/admin/class-kco-admin-notices.php:105
+msgid "Read more here. "
+msgstr ""
+
+#: ../classes/admin/class-kco-admin-notices.php:105
 msgid "It looks as if you have a Optimizing or Caching plugin installed. Please make sure to not enable these features on the checkout page, as this can cause issues with Kustom Checkout. The checkout page should never be minified, concatenated, or cached. "
 msgstr ""
 
-#: ../classes/admin/class-kco-admin-notices.php:209
-msgid "It looks as if you don't have pretty permalinks enabled in WordPress. For Kustom Checkout for WooCommerce to function properly, this needs to be enabled. "
+#: ../src/Admin/SetupChecks.php:40
+msgid "Required settings check"
+msgstr ""
+
+#: ../src/Admin/SetupChecks.php:62
+msgid "The checkout must be served over a secure connection (HTTPS) for Kustom Checkout to work."
+msgstr ""
+
+#: ../src/Admin/SetupChecks.php:65
+msgid "Pretty permalinks are required for callbacks from Kustom to reach your store."
+msgstr ""
+
+#: ../src/Admin/SetupChecks.php:68
+msgid "Kustom Checkout displays a link to your terms and conditions page in the checkout. The page must be published and selected in WooCommerce."
+msgstr ""
+
+#: ../src/Admin/SetupChecks.php:72
+msgid "Displaying prices with 2 decimals is recommended to avoid rounding issues, so that the order total matches between WooCommerce and Kustom."
 msgstr ""
 
 #: ../src/CheckoutFlow/CheckoutFlow.php:25
@@ -1013,23 +1037,23 @@ msgid "The amount paid on the device does not match this order. Do not take the 
 msgstr ""
 
 #. translators: 1: the amount the device collected, 2: the order total, both in minor units.
-#: ../src/InPersonPayments/SessionHandler.php:266
+#: ../src/InPersonPayments/SessionHandler.php:267
 msgid "The Kustom POS device reports a payment of %1$s, but the order total is %2$s. The order was not completed. Check the payment in the Kustom portal."
 msgstr ""
 
-#: ../src/InPersonPayments/SessionHandler.php:382
+#: ../src/InPersonPayments/SessionHandler.php:383
 msgid "The payment was cancelled on the device. Please try again."
 msgstr ""
 
-#: ../src/InPersonPayments/SessionHandler.php:384
+#: ../src/InPersonPayments/SessionHandler.php:385
 msgid "The payment session expired before it was paid. Please try again."
 msgstr ""
 
-#: ../src/InPersonPayments/SessionHandler.php:386
+#: ../src/InPersonPayments/SessionHandler.php:387
 msgid "The payment failed on the device. Please try again."
 msgstr ""
 
-#: ../src/InPersonPayments/SessionHandler.php:388
+#: ../src/InPersonPayments/SessionHandler.php:389
 msgid "The payment could not be collected on the device. Please try again."
 msgstr ""
 
@@ -1129,15 +1153,15 @@ msgstr ""
 msgid "Gets the customer data from Kustom and saves it to the WooCommerce order."
 msgstr ""
 
-#: ../src/OrderManagement/OrderLines.php:186
+#: ../src/OrderManagement/OrderLines.php:188
 msgid "gift_card"
 msgstr ""
 
-#: ../src/OrderManagement/OrderLines.php:191
+#: ../src/OrderManagement/OrderLines.php:193, ../src/OrderManagement/OrderLines.php:213
 msgid "Gift card"
 msgstr ""
 
-#: ../src/OrderManagement/OrderLines.php:350, ../src/OrderManagement/OrderLines.php:351, ../classes/requests/helpers/class-kco-request-cart.php:307, ../classes/requests/helpers/class-kco-request-cart.php:308, ../src/OrderManagement/Request/Post/RequestPostRefund.php:285, ../src/OrderManagement/Request/Post/RequestPostRefund.php:286
+#: ../src/OrderManagement/OrderLines.php:370, ../src/OrderManagement/OrderLines.php:371, ../classes/requests/helpers/class-kco-request-cart.php:307, ../classes/requests/helpers/class-kco-request-cart.php:308, ../src/OrderManagement/Request/Post/RequestPostRefund.php:285, ../src/OrderManagement/Request/Post/RequestPostRefund.php:286
 msgid "Sales Tax"
 msgstr ""
 
@@ -1162,54 +1186,74 @@ msgstr ""
 msgid "%1$s updated the subscription recurring token from \"%2$s\" to \"%3$s\"."
 msgstr ""
 
-#: ../src/OrderManagement/OrderManagement.php:388
+#. translators: %s: Error message from Kustom.
+#: ../src/OrderManagement/OrderManagement.php:367
+msgid "Kustom order could not be updated due to an error: %s."
+msgstr ""
+
+#: ../src/OrderManagement/OrderManagement.php:393
 msgid "Could not update Kustom order lines. An unknown error occurred."
 msgstr ""
 
-#: ../src/OrderManagement/OrderManagement.php:386
+#: ../src/OrderManagement/OrderManagement.php:391
 msgid "Could not update Kustom order lines: %s."
 msgstr ""
 
-#: ../src/OrderManagement/OrderManagement.php:501
+#. translators: %s: Error message from Kustom.
+#: ../src/OrderManagement/OrderManagement.php:457
+msgid "Kustom order could not be captured due to an error: %s."
+msgstr ""
+
+#: ../src/OrderManagement/OrderManagement.php:508
 msgid "Kustom could not charge the customer. Please try again later. If that still fails, the customer may have to create a new subscription or add funds to their payment method if they wish to continue."
 msgstr ""
 
 #. translators: %s: Formatted amount that is still authorized and can be captured.
-#: ../src/OrderManagement/OrderManagement.php:510
+#: ../src/OrderManagement/OrderManagement.php:518
 msgid "Remaining authorized amount: %s."
 msgstr ""
 
 #. translators: %s: Error message from Kustom.
-#: ../src/OrderManagement/OrderManagement.php:514
+#: ../src/OrderManagement/OrderManagement.php:522
 msgid "Could not capture Kustom order. %s"
 msgstr ""
 
-#: ../src/OrderManagement/OrderManagement.php:551, ../src/OrderManagement/OrderManagement.php:572
+#: ../src/OrderManagement/OrderManagement.php:560, ../src/OrderManagement/OrderManagement.php:581
 msgid "Kustom order has not been captured and cannot be refunded."
 msgstr ""
 
 #. translators: %s Kustom error message.
-#: ../src/OrderManagement/OrderManagement.php:562, ../src/OrderManagement/OrderManagement.php:597, ../src/OrderManagement/OrderManagement.php:621
+#: ../src/OrderManagement/OrderManagement.php:571, ../src/OrderManagement/OrderManagement.php:606, ../src/OrderManagement/OrderManagement.php:630
 msgid "Could not refund Kustom order. %s."
 msgstr ""
 
-#: ../src/OrderManagement/OrderManagement.php:584
+#: ../src/OrderManagement/OrderManagement.php:593
 msgid "Could not retrieve the refund order."
 msgstr ""
 
 #. translators: refund amount, refund id.
-#: ../src/OrderManagement/OrderManagement.php:636
+#: ../src/OrderManagement/OrderManagement.php:645
 msgid "Processing a refund of %1$s with Kustom"
 msgstr ""
 
 #. translators: 1: original amount, 2: return fee amount.
-#: ../src/OrderManagement/OrderManagement.php:646
+#: ../src/OrderManagement/OrderManagement.php:655
 msgid " (original amount of %1$s - return fee of %2$s)"
 msgstr ""
 
 #. translators: %s: the name of the POS device.
-#: ../src/OrderManagement/OrderManagement.php:656
+#: ../src/OrderManagement/OrderManagement.php:665
 msgid "The refund was registered on the Kustom POS device %s."
+msgstr ""
+
+#. translators: %s: Kustom error code.
+#: ../src/OrderManagement/OrderManagement.php:731
+msgid "Error code: %s."
+msgstr ""
+
+#. translators: %s: Kustom correlation ID.
+#: ../src/OrderManagement/OrderManagement.php:736
+msgid "Correlation ID: %s."
 msgstr ""
 
 #: ../src/OrderManagement/ReturnFee.php:74
@@ -1659,7 +1703,7 @@ msgstr ""
 msgid "The <code>whsec_</code> secret from the Kustom Portal, where the callback URL is set to <code>%s</code>. Leave empty to rely on browser polling only."
 msgstr ""
 
-#: ../blocks/src/Api/Controllers/OrderController.php:92
+#: ../blocks/src/Api/Controllers/OrderController.php:109
 msgid "Failed to validate your order, please try again."
 msgstr ""
 

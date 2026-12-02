@@ -1,4 +1,0 @@
-Type: Tweak
-Needs Documentation: no
-
-The order note for a failed capture or order update now includes the error code and correlation ID from Kustom, and is also added when the order is already on hold.
