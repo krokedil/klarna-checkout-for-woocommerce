@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Integration;
 
 use Krokedil\KustomCheckout\Blocks\Api\Controllers\OrderController;
+use Krokedil\KustomCheckout\Express\ExpressSession;
 use Krokedil\KustomCheckout\Utility\BlocksUtility;
 use Tests\Support\IntegrationTestCase;
 
@@ -112,9 +113,30 @@ class BlockOrderValidationTest extends IntegrationTestCase {
 	}
 
 	/**
+	 * @dataProvider provide_customer_notes
+	 */
+	public function test_the_customer_note_reaches_the_order( ?string $session_note, string $order_note, string $expected ): void {
+		$this->haveIframeOrderToValidate( [], [ 'referenced' => true ], [ 'session_note' => $session_note, 'note' => $order_note ] );
+
+		( new OrderController() )->validate( $this->validationRequest( self::KUSTOM_ORDER_ID ) );
+
+		$this->assertSame( $expected, $this->storeApiCheckoutRequest()['json']['customer_note'] ?? null );
+	}
+
+	/** @return array<string, array{0: ?string, 1: string, 2: string}> */
+	public function provide_customer_notes(): array {
+		return [
+			'a note kept in the checkout session' => [ 'testköp', '', 'testköp' ],
+			'a note on the draft, before WC 10.8' => [ null, 'testköp', 'testköp' ],
+			'a note the shopper cleared'          => [ '', 'testköp', '' ],
+			'no note at all'                      => [ null, '', '' ],
+		];
+	}
+
+	/**
 	 * A Kustom iframe order whose merchant data matches the order the Store API answers with. $merchant_data and
 	 * $retrieved change the Kustom order, and a null merchant data value drops the key. $store sets the WooCommerce
-	 * order's status.
+	 * order's status and note, and the note in the shopper's session.
 	 */
 	private function haveIframeOrderToValidate( array $merchant_data, array $retrieved, array $store = [] ): \WC_Order {
 		$token = BlocksUtility::create_cart_token( (string) WC()->session->get_customer_id() );
@@ -129,7 +151,15 @@ class BlockOrderValidationTest extends IntegrationTestCase {
 			$retrieved['merchant_reference2'] = (string) $order->get_id();
 		}
 		$order->set_status( $store['status'] ?? 'pending' );
+		$order->set_customer_note( $store['note'] ?? '' );
 		$order->save();
+
+		$session = ExpressSession::open( $token );
+		$session->set( 'store_api_draft_order', $order->get_id() );
+		if ( isset( $store['session_note'] ) ) {
+			$session->set( 'store_api_customer_note', $store['session_note'] );
+		}
+		ExpressSession::save( $session );
 
 		$merchant_data = array_filter(
 			array_merge(
