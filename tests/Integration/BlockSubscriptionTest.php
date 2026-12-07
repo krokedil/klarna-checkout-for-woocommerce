@@ -147,18 +147,4 @@ class BlockSubscriptionTest extends IntegrationTestCase {
 			),
 		];
 	}
-
-	private function storeApiCheckoutRequest(): array {
-		$matching = array_values(
-			array_filter(
-				$this->httpRequests(),
-				static function ( $request ) {
-					return false !== strpos( $request['url'], 'wc/store/v1/checkout' );
-				}
-			)
-		);
-		$this->assertCount( 1, $matching, 'The order is placed with one Store API checkout request.' );
-
-		return $matching[0];
-	}
 }

@@ -92,6 +92,21 @@ trait CanInterceptHttp {
 		return $this->interceptedHttpRequests;
 	}
 
+	/** The one Store API checkout request the block checkout validation made to place the order. */
+	protected function storeApiCheckoutRequest(): array {
+		$matching = array_values(
+			array_filter(
+				$this->httpRequests(),
+				static function ( $request ) {
+					return false !== strpos( $request['url'], 'wc/store/v1/checkout' );
+				}
+			)
+		);
+		$this->assertCount( 1, $matching, 'The order is placed with one Store API checkout request.' );
+
+		return $matching[0];
+	}
+
 	/**
 	 * Just the requests aimed at the gateway's API. WooCommerce core makes requests
 	 * of its own that assertions about the gateway have to ignore.
