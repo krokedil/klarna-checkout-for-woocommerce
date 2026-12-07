@@ -41,7 +41,7 @@ class OrderValidation {
 		$order              = ! empty( $merchant_reference ) ? self::get_wc_order( $merchant_reference ) : null;
 
 		$express_context = self::get_express_context( $klarna_merchant_data );
-		$pay_order       = $order && ( $express_context || ! self::contains_subscription( $order ) ) ? $order : null;
+		$pay_order       = $order && ! self::is_draft( $order ) && ( $express_context || ! self::contains_subscription( $order ) ) ? $order : null;
 
 		if ( $order ) {
 			self::validate_wc_order( $order );
@@ -302,6 +302,18 @@ class OrderValidation {
 		if ( ! empty( $order->get_date_paid() ) ) {
 			throw new Exception( esc_html( "WooCommerce order {$order->get_id()} is already paid." ), 400 );
 		}
+	}
+
+	/**
+	 * Whether the order is a Store API draft. WooCommerce 11.3 refuses to pay for one directly, so a draft is placed
+	 * from the cart instead, which reuses the draft the session holds.
+	 *
+	 * @param \WC_Order $order The WooCommerce order.
+	 *
+	 * @return bool
+	 */
+	private static function is_draft( $order ) {
+		return $order->has_status( 'checkout-draft' );
 	}
 
 	/**

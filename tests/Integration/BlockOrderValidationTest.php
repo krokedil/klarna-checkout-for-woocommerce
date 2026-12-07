@@ -81,10 +81,42 @@ class BlockOrderValidationTest extends IntegrationTestCase {
 	}
 
 	/**
-	 * A Kustom iframe order whose merchant data matches the order the Store API answers with,
-	 * changed by the row's overrides. A null merchant data value drops the key.
+	 * A referenced order is paid for directly, unless it is a draft. WooCommerce 11.3 refuses to pay for a draft, so it
+	 * is placed from the cart, which reuses the draft the session holds.
+	 *
+	 * @dataProvider provide_referenced_orders
 	 */
-	private function haveIframeOrderToValidate( array $merchant_data, array $retrieved ): \WC_Order {
+	public function test_a_referenced_draft_is_placed_from_the_cart( string $status, bool $paid_directly ): void {
+		$order = $this->haveIframeOrderToValidate( [], [ 'referenced' => true ], [ 'status' => $status ] );
+
+		$response = ( new OrderController() )->validate( $this->validationRequest( self::KUSTOM_ORDER_ID ) );
+
+		$this->assertSame( 200, $response->get_status() );
+		$request = $this->storeApiCheckoutRequest();
+		if ( $paid_directly ) {
+			$this->assertStringEndsWith( 'wc/store/v1/checkout/' . $order->get_id(), $request['url'] );
+			$this->assertSame( $order->get_order_key(), $request['json']['key'] ?? null );
+		} else {
+			$this->assertStringEndsWith( 'wc/store/v1/checkout', $request['url'] );
+			$this->assertArrayNotHasKey( 'key', $request['json'] );
+		}
+	}
+
+	/** @return array<string, array{0: string, 1: bool}> */
+	public function provide_referenced_orders(): array {
+		return [
+			'a pending order' => [ 'pending', true ],
+			'a failed order'  => [ 'failed', true ],
+			'a draft'         => [ 'checkout-draft', false ],
+		];
+	}
+
+	/**
+	 * A Kustom iframe order whose merchant data matches the order the Store API answers with. $merchant_data and
+	 * $retrieved change the Kustom order, and a null merchant data value drops the key. $store sets the WooCommerce
+	 * order's status.
+	 */
+	private function haveIframeOrderToValidate( array $merchant_data, array $retrieved, array $store = [] ): \WC_Order {
 		$token = BlocksUtility::create_cart_token( (string) WC()->session->get_customer_id() );
 		$order = $this->haveOrder( [ 'items' => [ [ $this->haveSimpleProduct( [ 'sku' => 'block-validation' ] ), 1 ] ] ] );
 		foreach ( [ '_shipping_hash', '_fees_hash', '_coupons_hash', '_taxes_hash' ] as $key ) {
@@ -92,8 +124,11 @@ class BlockOrderValidationTest extends IntegrationTestCase {
 		}
 		if ( ! empty( $retrieved['paid'] ) ) {
 			$order->set_date_paid( time() );
+		}
+		if ( ! empty( $retrieved['paid'] ) || ! empty( $retrieved['referenced'] ) ) {
 			$retrieved['merchant_reference2'] = (string) $order->get_id();
 		}
+		$order->set_status( $store['status'] ?? 'pending' );
 		$order->save();
 
 		$merchant_data = array_filter(

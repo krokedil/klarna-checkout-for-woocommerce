@@ -1,0 +1,4 @@
+Type: Fix
+Needs Documentation: no
+
+Fixed Checkout block purchases failing with "Failed to validate your order, please try again." on every retry after a first attempt was refused, on WooCommerce 11.3 and later.
