@@ -87,7 +87,7 @@ class BlockOrderValidationTest extends IntegrationTestCase {
 	 *
 	 * @dataProvider provide_referenced_orders
 	 */
-	public function test_a_referenced_draft_is_placed_from_the_cart( string $status, bool $paid_directly ): void {
+	public function test_a_referenced_order_is_paid_directly_unless_it_is_a_draft( string $status, bool $paid_directly ): void {
 		$order = $this->haveIframeOrderToValidate( [], [ 'referenced' => true ], [ 'status' => $status ] );
 
 		$response = ( new OrderController() )->validate( $this->validationRequest( self::KUSTOM_ORDER_ID ) );
