@@ -1,0 +1,4 @@
+Type: Fix
+Needs Documentation: no
+
+Fixed the order note the customer enters in the Checkout block not being saved on the order.

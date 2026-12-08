@@ -41,7 +41,7 @@ class OrderValidation {
 		$order              = ! empty( $merchant_reference ) ? self::get_wc_order( $merchant_reference ) : null;
 
 		$express_context = self::get_express_context( $klarna_merchant_data );
-		$pay_order       = $order && ( $express_context || ! self::contains_subscription( $order ) ) ? $order : null;
+		$pay_order       = $order && ! self::is_draft( $order ) && ( $express_context || ! self::contains_subscription( $order ) ) ? $order : null;
 
 		if ( $order ) {
 			self::validate_wc_order( $order );
@@ -305,6 +305,18 @@ class OrderValidation {
 	}
 
 	/**
+	 * Whether the order is a Store API draft. WooCommerce 11.3 refuses to pay for one directly, so a draft is placed
+	 * from the cart instead, which reuses the draft the session holds.
+	 *
+	 * @param \WC_Order $order The WooCommerce order.
+	 *
+	 * @return bool
+	 */
+	private static function is_draft( $order ) {
+		return $order->has_status( 'checkout-draft' );
+	}
+
+	/**
 	 * Check if the order contains a subscription product.
 	 *
 	 * @param \WC_Order $order The WooCommerce order.
@@ -326,22 +338,53 @@ class OrderValidation {
 	}
 
 	/**
-	 * Get the extension data the checkout block script stashed in the session.
+	 * Get the shopper's checkout session from the cart token.
 	 *
 	 * @param string $wc_cart_token The cart token from the Kustom order merchant data.
 	 *
+	 * @return \Automattic\WooCommerce\StoreApi\SessionHandler|null
+	 */
+	private static function get_checkout_session( $wc_cart_token ) {
+		try {
+			return ExpressSession::open( $wc_cart_token );
+		} catch ( Exception $e ) {
+			return null;
+		}
+	}
+
+	/**
+	 * Get the extension data the checkout block script stashed in the session.
+	 *
+	 * @param \Automattic\WooCommerce\StoreApi\SessionHandler $session The shopper's checkout session.
+	 *
 	 * @return array
 	 */
-	private static function get_stashed_extension_data( $wc_cart_token ) {
-		try {
-			$session = ExpressSession::open( $wc_cart_token );
-		} catch ( Exception $e ) {
-			return array();
-		}
-
+	private static function get_stashed_extension_data( $session ) {
 		$extensions = $session->get( 'kco_wc_extension_data', array() );
 
 		return is_array( $extensions ) ? $extensions : array();
+	}
+
+	/**
+	 * Get the order note the shopper entered in the checkout block.
+	 *
+	 * The Store API sets the note only from the request that places the order, so it is lost unless passed on here.
+	 *
+	 * @param \Automattic\WooCommerce\StoreApi\SessionHandler $session The shopper's checkout session.
+	 *
+	 * @return string
+	 */
+	private static function get_customer_note( $session ) {
+		$note = $session->get( 'store_api_customer_note' );
+		if ( null !== $note ) {
+			return (string) $note;
+		}
+
+		// Before WooCommerce 10.8 the checkout wrote the note to the draft order instead of the session.
+		$draft_order_id = absint( $session->get( 'store_api_draft_order' ) );
+		$draft_order    = $draft_order_id ? wc_get_order( $draft_order_id ) : null;
+
+		return $draft_order ? $draft_order->get_customer_note() : '';
 	}
 
 	/**
@@ -419,11 +462,16 @@ class OrderValidation {
 			),
 		);
 
-		// Pass on the extension data the checkout block collected in the browser. Not for express
-		// orders, which never pass through the checkout page, so that data is not theirs.
-		$extensions = $express_context ? array() : self::get_stashed_extension_data( $wc_cart_token );
-		if ( ! empty( $extensions ) ) {
-			$body['extensions'] = $extensions;
+		// Pass on what the checkout block collected in the browser. Not for express orders, which never
+		// pass through the checkout page, so that data is not theirs.
+		$session = $express_context ? null : self::get_checkout_session( $wc_cart_token );
+		if ( $session ) {
+			$body['customer_note'] = self::get_customer_note( $session );
+
+			$extensions = self::get_stashed_extension_data( $session );
+			if ( ! empty( $extensions ) ) {
+				$body['extensions'] = $extensions;
+			}
 		}
 
 		// The order key is required by the Store API to pay for an existing order, and omitted for the create flow.
