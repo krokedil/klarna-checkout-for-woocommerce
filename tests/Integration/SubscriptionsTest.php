@@ -330,6 +330,66 @@ class SubscriptionsTest extends IntegrationTestCase {
 		];
 	}
 
+	/**
+	 * With 0 price decimals the lines round to 93 while WooCommerce rounds the total to 94.
+	 * Kustom rejects any renewal whose lines do not add up to the order amount.
+	 */
+	public function test_a_renewal_with_a_rounding_difference_still_adds_up(): void {
+		update_option( 'woocommerce_price_num_decimals', '0' );
+		update_option( 'woocommerce_tax_round_at_subtotal', 'yes' );
+		$this->deleteAllTaxRates();
+		$this->haveTaxRate( [ 'tax_rate_country' => 'SE', 'tax_rate' => '6.0000', 'tax_rate_name' => 'VAT' ] );
+
+		$renewal = $this->haveTokenisedRenewal( '88.45' );
+		$this->assertSame( '94', (string) $renewal->get_total() );
+
+		$body = $this->chargeRenewal( $renewal );
+
+		$this->assertSame( 9400, (int) $body['order_amount'] );
+		$this->assertSame(
+			(int) $body['order_amount'],
+			(int) array_sum( array_column( $body['order_lines'], 'total_amount' ) ),
+			'The API rejects an order whose lines do not sum to the order amount.'
+		);
+		$this->assertSame(
+			(int) $body['order_tax_amount'],
+			(int) array_sum( array_column( $body['order_lines'], 'total_tax_amount' ) )
+		);
+	}
+
+	/** A total that no longer matches the lines is not rounding, so it is not papered over. */
+	public function test_a_renewal_with_a_stale_total_is_explained_not_adjusted(): void {
+		$renewal = $this->haveTokenisedRenewal( '100.00' );
+		$renewal->set_total( '200.00' );
+		$renewal->save();
+
+		$body = $this->chargeRenewal( $renewal );
+
+		$this->assertNotContains( 'added-surcharge', array_column( $body['order_lines'], 'reference' ) );
+		$this->assertOrderHasNote( $renewal, 'does not match the sum of the order lines' );
+	}
+
+	/** A renewal for one product at $price, on a subscription holding a recurring token. */
+	private function haveTokenisedRenewal( string $price ): \WC_Order {
+		$subscription = $this->haveKustomSubscription();
+
+		return $this->haveRenewalOrderFor(
+			$subscription,
+			[ 'items' => [ $this->haveSimpleProduct( [ 'price' => $price ] ) ], 'billing' => $this->swedishAddress() ]
+		);
+	}
+
+	/** Charges $renewal against a refusing API and returns the body that was sent. */
+	private function chargeRenewal( \WC_Order $renewal ): array {
+		$this->willRejectWith( '/tokens/customer-token-1/order', 'Bad value: order_amount' );
+
+		ob_start();
+		( new \KCO_Subscription() )->trigger_scheduled_payment( (float) $renewal->get_total(), $renewal );
+		ob_end_clean();
+
+		return $this->gatewayRequestTo( '/tokens/customer-token-1/order' )['json'];
+	}
+
 	/** A Kustom subscription with a token and an address, owned by $customer_id. */
 	private function haveKustomSubscription( int $customer_id = 0 ): \WC_Order {
 		$subscription = $this->haveSubscriptionFor(
