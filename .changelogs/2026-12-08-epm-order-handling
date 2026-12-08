@@ -1,0 +1,4 @@
+Type: Tweak
+Needs Documentation: no
+
+Improved order handling for external payment methods. Thanks to Naoki Kawahigashi for reporting the issue.
