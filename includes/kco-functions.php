@@ -651,7 +651,8 @@ function kco_confirm_klarna_order( $order_id = null, $klarna_order_id = null ) {
 			}
 
 			// Confirm with the Kustom order saved on this order, compared the way it was saved.
-			if ( 'kco' !== $order->get_payment_method() || ! hash_equals( sanitize_key( (string) $order->get_meta( '_wc_klarna_order_id' ) ), sanitize_key( (string) $klarna_order_id ) ) ) {
+			$saved_klarna_order_id = sanitize_key( (string) $order->get_meta( '_wc_klarna_order_id' ) );
+			if ( 'kco' !== $order->get_payment_method() || '' === $saved_klarna_order_id || ! hash_equals( $saved_klarna_order_id, sanitize_key( (string) $klarna_order_id ) ) ) {
 				KCO_Logger::log( "{$klarna_order_id}: Not confirming order {$order_id}, it is not paid with this Kustom order." );
 				return;
 			}
