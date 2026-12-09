@@ -116,18 +116,4 @@ class ExtensionDataTest extends IntegrationTestCase {
 		);
 		$this->willRespondWith( [ 'order_id' => $order->get_id() ], 200, 'wc/store/v1/checkout' );
 	}
-
-	private function storeApiCheckoutRequest(): array {
-		$matching = array_values(
-			array_filter(
-				$this->httpRequests(),
-				static function ( $request ) {
-					return false !== strpos( $request['url'], 'wc/store/v1/checkout' );
-				}
-			)
-		);
-		$this->assertCount( 1, $matching, 'The order is placed with one Store API checkout request.' );
-
-		return $matching[0];
-	}
 }

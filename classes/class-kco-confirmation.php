@@ -194,19 +194,19 @@ class KCO_Confirmation {
 
 		if ( empty( $klarna_order_id ) ) {
 			/**
-			 * Deprecated notice for missing Kustom order id in EPM URL.
-			 *
-			 * This is done to make sure that existing integrations that use external payment methods without including the Kustom order id in the URL do not break immediately.
-			 * But in the future this will be required to be able to properly verify the order,
-			 * and prevent the wrong order being processed in cases where multiple orders have been created in WooCommerce with the same KCO order id.
-			 *
-			 * To add this to your integration, make sure to include the Kustom order id in the URL as a kco_order_id parameter by adding &kco_order_id={checkout.order.id} to the redirect URL when registering the EPM.
+			 * EPMs registered before 2.20.0 leave the Kustom order id out of the URL, so it is read from the customer's session.
+			 * Integrations should add &kco_order_id={checkout.order.id} to the EPM redirect URL.
 			 *
 			 * @see https://docs.krokedil.com/kustom-checkout-for-woocommerce/customization/external-payment-method-epm/#example-code-bacs
 			 */
-			KCO_Logger::log( "Running external payment method {$epm} without Kustom order id in the URL. This will be required in the future to ensure proper verification of the order." );
+			KCO_Logger::log( "Running external payment method {$epm} without Kustom order id in the URL, falling back to the session." );
 			wc_deprecated_argument( 'run_kepm', '2.20.0', 'Please include the Kustom order id in the redirect URL by adding &kco_order_id={checkout.order.id} when registering the EPM. If this is not done, the external payment method may not function correctly in the future.' );
-		} elseif ( ! $this->validate_epm_order( $klarna_order_id, $epm, $order ) ) { // If we fail to validate the purchase, we should not continue with processing the external payment.
+
+			$klarna_order_id = WC()->session ? (string) WC()->session->get( 'kco_wc_order_id' ) : '';
+		}
+
+		// Match the order against its Kustom order before switching to the external payment method.
+		if ( empty( $klarna_order_id ) || ! $this->validate_epm_order( $klarna_order_id, $epm, $order ) ) {
 			wc_add_notice( __( 'We couldn\'t verify your payment. Please try again.', 'klarna-checkout-for-woocommerce' ), 'error' );
 			return;
 		}

@@ -3,11 +3,11 @@ Contributors: kustom, krokedil, automattic
 Tags: woocommerce, ecommerce, e-commerce, checkout, klarna
 Donate link: https://kustom.co
 Requires at least: 5.0
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
 WC requires at least: 9.7.0
 WC tested up to: 11.3.1
-Stable tag: 2.25.0
+Stable tag: 2.25.1
 License: GPLv3 or later
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -50,6 +50,13 @@ Kustom Checkout works for merchants in Sweden, Finland, Norway, Germany, Austria
 For help setting up and configuring Kustom Checkout for WooCommerce please refer to our [documentation](https://docs.krokedil.com/kustom-checkout-for-woocommerce/).
 
 == Changelog ==
+= 2026-12-09    - version 2.25.1 =
+* Tweak         - Improved order handling for external payment methods. Thanks to Naoki Kawahigashi for reporting the issue.
+* Tweak         - Improved how orders are matched to their Kustom payment when the order is confirmed.
+* Fix           - Fixed subscription renewals and pay for order payments being rejected with "Bad value: order_amount" when prices use 0 decimals and the order lines are rounded to a different total than the order.
+* Fix           - Fixed the order note the customer enters in the Checkout block not being saved on the order.
+* Fix           - Fixed Checkout block purchases failing with "Failed to validate your order, please try again." on every retry after a first attempt was refused, on WooCommerce 11.3 and later.
+
 = 2026-12-02    - version 2.25.0 =
 * Feature       - Added support for Kustom In-Person Payments. Stores can set up and manage their payment devices, and staff can create a payment session from WooCommerce and send it to a linked device for the customer to pay on.
 * Feature       - Added an "Always use Kustom Checkout" setting that keeps Kustom Checkout selected and hides the "Select another payment method" button.

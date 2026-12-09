@@ -260,6 +260,40 @@ class CallbacksTest extends IntegrationTestCase {
 		$this->assertNoGatewayRequests();
 	}
 
+	/**
+	 * A Kustom order confirms only the WooCommerce order it is saved on.
+	 *
+	 * @dataProvider provide_orders_not_saved_with_the_kustom_order
+	 */
+	public function test_an_order_not_saved_with_the_kustom_order_is_not_confirmed( string $stored_id, string $payment_method, string $klarna_order_id ): void {
+		$order = $this->haveOrderAwaitingConfirmation();
+		$order->set_payment_method( $payment_method );
+		$order->update_meta_data( '_wc_klarna_order_id', $stored_id );
+		$order->save();
+
+		$this->willRetrieveManagedOrder(
+			[
+				'fraud_status' => 'ACCEPTED',
+				'order_amount' => 12500,
+				'order_lines'  => $this->orderLinesFor( $order ),
+			]
+		);
+
+		kco_confirm_klarna_order( $order->get_id(), $klarna_order_id );
+
+		$this->assertNull( $this->reload( $order )->get_date_paid() );
+		$this->assertNoGatewayRequests();
+	}
+
+	/** @return array<string, array{0: string, 1: string, 2: string}> */
+	public function provide_orders_not_saved_with_the_kustom_order(): array {
+		return [
+			'an order saved with another Kustom order'        => [ 'kustom-order-other', 'kco', 'kustom-order-123' ],
+			'an order paid with another gateway'              => [ 'kustom-order-123', 'bacs', 'kustom-order-123' ],
+			'an order with no Kustom order, confirmed with none' => [ '', 'kco', '' ],
+		];
+	}
+
 	/** @return array<string, array{0: string}> */
 	public function provide_ignorable_confirmations(): array {
 		return [
@@ -348,6 +382,7 @@ class CallbacksTest extends IntegrationTestCase {
 			]
 		);
 
+		$order->set_payment_method( 'kco' );
 		$order->update_meta_data( '_wc_klarna_order_id', 'kustom-order-123' );
 		$order->save();
 

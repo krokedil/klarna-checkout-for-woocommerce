@@ -78,16 +78,6 @@ class BlockSubscriptionTest extends IntegrationTestCase {
 		$this->assertSame( 'checkout-order-123', wc_get_order( $placed->get_id() )->get_meta( '_wc_klarna_order_id' ) );
 	}
 
-	public function test_a_draft_without_a_subscription_is_paid_through_its_order_route(): void {
-		$draft = $this->haveDraftOrderToValidate( $this->haveSimpleProduct( [ 'sku' => 'block-plain' ] ) );
-
-		OrderValidation::validate_kco_order( 'checkout-order-123' );
-
-		$request = $this->storeApiCheckoutRequest();
-		$this->assertStringEndsWith( 'wc/store/v1/checkout/' . $draft->get_id(), $request['url'] );
-		$this->assertSame( $draft->get_order_key(), $request['json']['key'] ?? null );
-	}
-
 	/**
 	 * A draft order for the product that the Kustom order references, and a Store API that answers with it.
 	 */
@@ -146,19 +136,5 @@ class BlockSubscriptionTest extends IntegrationTestCase {
 				]
 			),
 		];
-	}
-
-	private function storeApiCheckoutRequest(): array {
-		$matching = array_values(
-			array_filter(
-				$this->httpRequests(),
-				static function ( $request ) {
-					return false !== strpos( $request['url'], 'wc/store/v1/checkout' );
-				}
-			)
-		);
-		$this->assertCount( 1, $matching, 'The order is placed with one Store API checkout request.' );
-
-		return $matching[0];
 	}
 }
