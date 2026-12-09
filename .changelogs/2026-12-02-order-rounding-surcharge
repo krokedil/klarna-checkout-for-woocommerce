@@ -1,4 +1,0 @@
-Type: Fix
-Needs Documentation: no
-
-Fixed subscription renewals and pay for order payments being rejected with "Bad value: order_amount" when prices use 0 decimals and the order lines are rounded to a different total than the order.

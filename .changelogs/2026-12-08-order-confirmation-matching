@@ -1,4 +1,0 @@
-Type: Tweak
-Needs Documentation: no
-
-Improved how orders are matched to their Kustom payment when the order is confirmed.
