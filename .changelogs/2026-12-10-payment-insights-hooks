@@ -1,0 +1,4 @@
+Type: Enhancement
+Needs Documentation: yes
+
+Expose actions for session creation and updates, order confirmation, push processing, and order management results. Include sent amounts and deduplicate confirmation signals by fraud status.

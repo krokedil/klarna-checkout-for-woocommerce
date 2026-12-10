@@ -84,6 +84,7 @@ class KCO_API_Callbacks {
 		if ( empty( $order ) ) {
 			// Backup order creation.
 			KCO_WC()->logger->log( 'ERROR Push callback but no existing WC order found for Kustom order ID ' . stripslashes_deep( wp_json_encode( $klarna_order_id ) ) );
+			$this->push_processed( $klarna_order_id, null, 'error', 'order_not_found' );
 			return;
 
 		}
@@ -95,6 +96,7 @@ class KCO_API_Callbacks {
 			$did_lock = KCO_Confirmation::lock_kco_confirmation( $klarna_order_id, $order_id );
 			if ( ! $did_lock ) {
 				KCO_WC()->logger->log( "[PUSH CALLBACK]: Simultaneous push callback for Kustom order ID $klarna_order_id and WooCommerce order ID $order_id. Stopping process." );
+				$this->push_processed( $klarna_order_id, $order_id, 'ignored', 'locked' );
 				return;
 			}
 		}
@@ -114,10 +116,12 @@ class KCO_API_Callbacks {
 
 				if ( empty( $klarna_order ) || is_wp_error( $klarna_order ) ) {
 					KCO_WC()->logger->log( '[PUSH CALLBACK]: ERROR Push callback failed to get Kustom order data for Kustom order ID ' . stripslashes_deep( wp_json_encode( $klarna_order_id ) ) );
+					$this->push_processed( $klarna_order_id, $order_id, 'error', 'order_fetch_failed' );
 					return;
 				}
 
 				if ( ! kco_validate_order_total( $klarna_order, $order ) || ! kco_validate_order_content( $klarna_order, $order ) ) {
+					$this->push_processed( $klarna_order_id, $order_id, 'error', 'order_mismatch' );
 					return;
 				}
 
@@ -143,23 +147,64 @@ class KCO_API_Callbacks {
 						$note = sprintf( __( 'Kustom order is under review, order ID: %s.', 'klarna-checkout-for-woocommerce' ), sanitize_key( $klarna_order['order_id'] ) );
 						$order->update_status( 'on-hold', $note );
 					}
+
+					kco_signal_order_confirmed( $order, $klarna_order_id, (string) $klarna_order['fraud_status'], (string) ( $klarna_order['initial_payment_method']['type'] ?? '' ) );
 				}
 
 				// Acknowledge order in Kustom.
-				KCO_WC()->api->acknowledge_klarna_order( $klarna_order_id );
+				$acknowledged = KCO_WC()->api->acknowledge_klarna_order( $klarna_order_id );
 
 				// Set the merchant references for the order.
-				KCO_WC()->api->set_merchant_reference( $klarna_order_id, $order_id );
+				$referenced = KCO_WC()->api->set_merchant_reference( $klarna_order_id, $order_id );
 
-			} else {
-				// Backup order creation.
-				KCO_WC()->logger->log( 'ERROR Push callback but no existing WC order found for Kustom order ID ' . stripslashes_deep( wp_json_encode( $klarna_order_id ) ) );
+				if ( false === $acknowledged ) {
+					$this->push_processed( $klarna_order_id, $order_id, 'error', 'acknowledge_failed' );
+				} elseif ( false === $referenced ) {
+					$this->push_processed( $klarna_order_id, $order_id, 'error', 'merchant_reference_failed' );
+				} else {
+					$this->push_processed( $klarna_order_id, $order_id, 'processed' );
+				}
 			}
 		} finally {
 			if ( $did_lock ) {
 				KCO_Confirmation::unlock_kco_confirmation( $klarna_order_id, $order_id );
 			}
 		}
+	}
+
+	/**
+	 * Signals how a push notification was handled.
+	 *
+	 * @param string   $klarna_order_id The Kustom order ID.
+	 * @param int|null $order_id        The WooCommerce order ID, null when no order was found.
+	 * @param string   $result          One of processed, ignored or error.
+	 * @param string   $reason          A short machine readable reason, empty when processed.
+	 * @return void
+	 */
+	private function push_processed( $klarna_order_id, $order_id, $result, $reason = '' ) {
+		/**
+		 * Fires when a push notification from Kustom has been handled.
+		 *
+		 * Carries only ids and codes, never customer data. Fires after the push is handled and does not affect the flow.
+		 * Push notifications for a subscription payment method change end in wc_klarna_push_cb and never reach this hook.
+		 *
+		 * Results and reasons:
+		 * - processed: the order was handled and acknowledged with Kustom. The reason is empty.
+		 * - ignored, locked: another request is confirming the same order.
+		 * - error, order_not_found: no WooCommerce order has this Kustom order ID.
+		 * - error, order_fetch_failed: the order could not be read from Kustom.
+		 * - error, order_mismatch: the Kustom order's total or content does not match the WooCommerce order.
+		 * - error, acknowledge_failed: the order was handled, but acknowledging it with Kustom failed.
+		 * - error, merchant_reference_failed: the order was handled and acknowledged, but setting the merchant reference failed.
+		 *
+		 * @since 2.26.0
+		 *
+		 * @param string   $klarna_order_id The Kustom order ID.
+		 * @param int|null $order_id        The WooCommerce order ID, null when no order was found.
+		 * @param string   $result          One of processed, ignored or error.
+		 * @param string   $reason          A short machine readable reason, see above. Empty when processed.
+		 */
+		do_action( 'kco_push_processed', $klarna_order_id, $order_id, $result, $reason );
 	}
 
 	/**
