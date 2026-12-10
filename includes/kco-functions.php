@@ -656,6 +656,52 @@ function kco_signal_order_confirmed( $order, $klarna_order_id, $fraud_status, $p
 }
 
 /**
+ * Signals that a WooCommerce order does not match its Kustom order, once per mismatch.
+ *
+ * The confirmation page and the push notification both validate the order, and Kustom retries a failed push. The last
+ * signalled mismatch is saved on the order, so a retried push for the same mismatch is not signalled again.
+ *
+ * @param WC_Order $order        The WooCommerce order.
+ * @param array    $klarna_order The Kustom order from the order management API.
+ * @param string   $reason       total_mismatch or content_mismatch.
+ * @return void
+ */
+function kco_signal_order_mismatch( $order, $klarna_order, $reason ) {
+	if ( ! $order instanceof WC_Order ) {
+		return;
+	}
+
+	$kustom_amount = absint( $klarna_order['order_amount'] ?? 0 );
+	$wc_amount     = absint( wc_format_decimal( $order->get_total() * 100, 0 ) );
+	$signature     = "{$reason}:{$kustom_amount}:{$wc_amount}";
+
+	if ( $order->get_meta( '_kco_signalled_mismatch' ) === $signature ) {
+		return;
+	}
+
+	// Only the meta is saved: a full save() would persist unrelated pending changes and fire woocommerce_update_order.
+	$order->update_meta_data( '_kco_signalled_mismatch', $signature );
+	$order->save_meta_data();
+
+	/**
+	 * Fires when a WooCommerce order does not match its Kustom order and has been put on hold.
+	 *
+	 * Fires once per order and mismatch, from whichever flow finds it first: the confirmation page or the push
+	 * notification. Carries only ids, codes and amounts, never customer data, and does not affect the flow.
+	 *
+	 * @since 2.26.0
+	 *
+	 * @param int    $order_id        The WooCommerce order ID.
+	 * @param string $klarna_order_id The Kustom order ID.
+	 * @param string $reason          total_mismatch: the totals differ. content_mismatch: the order lines differ.
+	 * @param int    $kustom_amount   The Kustom order total in minor units.
+	 * @param int    $wc_amount       The WooCommerce order total in minor units.
+	 * @param string $currency        The order currency.
+	 */
+	do_action( 'kco_order_mismatch', $order->get_id(), (string) ( $klarna_order['order_id'] ?? '' ), $reason, $kustom_amount, $wc_amount, $order->get_currency() );
+}
+
+/**
  * Confirms and finishes the Kustom Order for processing.
  *
  * @param int    $order_id The WooCommerce Order id.
@@ -809,6 +855,7 @@ function kco_validate_order_total( $klarna_order, $order ) {
 			)
 		);
 		$order->save();
+		kco_signal_order_mismatch( $order, $klarna_order, 'total_mismatch' );
 		return false;
 	}
 
@@ -907,6 +954,7 @@ function kco_validate_order_content( $klarna_order, $order ) {
 			implode( ' ', $notes )
 		);
 		$order->save();
+		kco_signal_order_mismatch( $order, $klarna_order, 'content_mismatch' );
 		return false;
 	}
 
