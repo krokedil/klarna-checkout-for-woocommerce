@@ -617,6 +617,45 @@ function kco_unset_sessions() {
 }
 
 /**
+ * Signals that a fraud status from Kustom has been applied to a WooCommerce order, once per status.
+ *
+ * The confirmation page, the push notification and the pending order notification all apply fraud statuses. The last
+ * signalled status is saved on the order, so the same status is never signalled twice, while a pending order is
+ * signalled again when its final status arrives.
+ *
+ * @param WC_Order $order           The WooCommerce order.
+ * @param string   $klarna_order_id The Kustom order ID.
+ * @param string   $fraud_status    The Kustom fraud status.
+ * @param string   $payment_method  The type of the payment method the customer chose, empty when unknown.
+ * @return void
+ */
+function kco_signal_order_confirmed( $order, $klarna_order_id, $fraud_status, $payment_method = '' ) {
+	if ( ! $order instanceof WC_Order || '' === $fraud_status || $order->get_meta( '_kco_signalled_fraud_status' ) === $fraud_status ) {
+		return;
+	}
+
+	// Only the meta is saved: a full save() would persist unrelated pending changes and fire woocommerce_update_order.
+	$order->update_meta_data( '_kco_signalled_fraud_status', $fraud_status );
+	$order->save_meta_data();
+
+	/**
+	 * Fires when a fraud status from Kustom has been applied to a WooCommerce order.
+	 *
+	 * Fires once per order and fraud status, from whichever flow applies it first: the confirmation page, the push
+	 * notification or the pending order notification. A PENDING order fires again when Kustom sends its final status.
+	 * Carries only ids and codes, never customer data, and does not affect the flow.
+	 *
+	 * @since 2.26.0
+	 *
+	 * @param int    $order_id        The WooCommerce order ID.
+	 * @param string $klarna_order_id The Kustom order ID.
+	 * @param string $fraud_status    The Kustom fraud status: ACCEPTED, PENDING, REJECTED or STOPPED.
+	 * @param string $payment_method  The type of the payment method the customer chose, empty when unknown.
+	 */
+	do_action( 'kco_order_confirmed', $order->get_id(), $klarna_order_id, $fraud_status, $payment_method );
+}
+
+/**
  * Confirms and finishes the Kustom Order for processing.
  *
  * @param int    $order_id The WooCommerce Order id.
@@ -716,6 +755,8 @@ function kco_confirm_klarna_order( $order_id = null, $klarna_order_id = null ) {
 					$order->save();
 					KCO_Logger::log( $klarna_order_id . ': Fraud status rejected for order ' . $order->get_order_number() . '. Order cancelled.' );
 				}
+
+				kco_signal_order_confirmed( $order, $klarna_order_id, (string) $klarna_order['fraud_status'], (string) ( $klarna_order['initial_payment_method']['type'] ?? '' ) );
 			} else {
 				$order->set_status( 'on-hold', __( 'Waiting for verification from Kustom\'s push notification', 'klarna-checkout-for-woocommerce' ) );
 				$order->save();

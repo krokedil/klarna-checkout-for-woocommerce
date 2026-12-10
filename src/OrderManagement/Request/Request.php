@@ -28,6 +28,13 @@ abstract class Request {
 	protected $log_title;
 
 	/**
+	 * The decoded body of the last request sent, null before a request is sent.
+	 *
+	 * @var array|null
+	 */
+	protected $sent_body = null;
+
+	/**
 	 * The Kustom order id.
 	 *
 	 * @var string
@@ -121,6 +128,15 @@ abstract class Request {
 	abstract protected function get_request_url();
 
 	/**
+	 * Returns the decoded body of the last request sent, after all filters. Null before a request is sent or when it has no body.
+	 *
+	 * @return array|null
+	 */
+	public function get_sent_body() {
+		return is_array( $this->sent_body ) ? $this->sent_body : null;
+	}
+
+	/**
 	 * Make the request.
 	 *
 	 * @return object|\WP_Error
@@ -131,7 +147,8 @@ abstract class Request {
 		if ( is_wp_error( $args ) || ( isset( $args['body'] ) && is_null( json_decode( $args['body'] ) ) ) ) {
 			return is_wp_error( $args ) ? $args : new \WP_Error( 'invalid_json', __( 'Invalid JSON response from the server.', 'woocommerce' ) );
 		}
-		$response = wp_remote_request( $url, $args );
+		$this->sent_body = isset( $args['body'] ) ? json_decode( $args['body'], true ) : null;
+		$response        = wp_remote_request( $url, $args );
 		return $this->process_response( $response, $args, $url );
 	}
 
