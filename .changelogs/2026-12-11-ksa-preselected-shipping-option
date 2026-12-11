@@ -1,0 +1,4 @@
+Type: Fix
+Needs Documentation: no
+
+Fixed the checkout block replacing the shipping option Kustom Shipping Assistant preselects with the zone's first shipping method, which made the order fail validation with "Cart hash mismatch" unless the shopper picked the option again.
