@@ -285,6 +285,66 @@ class CallbacksTest extends IntegrationTestCase {
 		$this->assertNoGatewayRequests();
 	}
 
+	/**
+	 * A Kustom order the customer completes after the pay for order page replaced it still confirms the order.
+	 */
+	public function test_a_replaced_kustom_order_still_confirms_its_order(): void {
+		$order = $this->haveOrderReplacedOnThePayForOrderPage();
+
+		$this->willRetrieveManagedOrder(
+			[
+				'fraud_status' => 'ACCEPTED',
+				'order_amount' => 12500,
+				'order_lines'  => $this->orderLinesFor( $order ),
+			]
+		);
+		$this->willAcknowledge();
+		$this->willSetMerchantReference();
+
+		kco_confirm_klarna_order( $order->get_id(), 'kustom-order-123' );
+
+		$saved = $this->reload( $order );
+		$this->assertNotNull( $saved->get_date_paid() );
+		$this->assertSame( 'kustom-order-123', $saved->get_transaction_id() );
+		$this->assertSame( 'kustom-order-123', $saved->get_meta( '_wc_klarna_order_id' ), 'The Kustom order that paid is the one order management uses.' );
+		$this->assertSame( [ 'kustom-order-hpp' ], array_values( wp_list_pluck( $saved->get_meta( '_wc_klarna_previous_order_id', false ), 'value' ) ), 'The hosted payment page order is now the replaced one.' );
+	}
+
+	/**
+	 * The push for a replaced Kustom order finds and completes its order.
+	 */
+	public function test_the_push_for_a_replaced_kustom_order_completes_its_order(): void {
+		$order = $this->haveOrderReplacedOnThePayForOrderPage();
+
+		$this->willRetrieveManagedOrder(
+			[
+				'fraud_status' => 'ACCEPTED',
+				'order_amount' => 12500,
+				'order_lines'  => $this->orderLinesFor( $order ),
+			]
+		);
+		$this->willAcknowledge();
+		$this->willSetMerchantReference();
+
+		\KCO_API_Callbacks::get_instance()->process_push( 'kustom-order-123' );
+
+		$saved = $this->reload( $order );
+		$this->assertNotNull( $saved->get_date_paid() );
+		$this->assertSame( 'kustom-order-123', $saved->get_meta( '_wc_klarna_order_id' ) );
+	}
+
+	/**
+	 * A Kustom order never saved on the order still does not confirm it, even when the order replaced another one.
+	 */
+	public function test_a_kustom_order_never_saved_on_a_replaced_order_does_not_confirm_it(): void {
+		$order = $this->haveOrderReplacedOnThePayForOrderPage();
+
+		kco_confirm_klarna_order( $order->get_id(), 'kustom-order-other' );
+
+		$this->assertNull( $this->reload( $order )->get_date_paid() );
+		$this->assertNoGatewayRequests();
+	}
+
 	/** @return array<string, array{0: string, 1: string, 2: string}> */
 	public function provide_orders_not_saved_with_the_kustom_order(): array {
 		return [
@@ -389,6 +449,15 @@ class CallbacksTest extends IntegrationTestCase {
 		$this->resetHttpInterception();
 
 		return $order;
+	}
+
+	/** An order placed in the embedded checkout with kustom-order-123, then sent to the hosted payment page with kustom-order-hpp. */
+	private function haveOrderReplacedOnThePayForOrderPage(): \WC_Order {
+		$order = $this->haveOrderAwaitingConfirmation();
+		kco_set_kustom_order_id( $order, 'kustom-order-hpp' );
+		$order->save();
+
+		return $this->reload( $order );
 	}
 
 	/** Order lines that match the WooCommerce order, so the content guard passes. */

@@ -167,6 +167,7 @@ class SubscriptionsTest extends IntegrationTestCase {
 
 		// The Data Copier does not exclude these, so a fresh renewal arrives carrying the parent's.
 		$renewal->update_meta_data( '_wc_klarna_order_id', 'parent-kustom-order' );
+		$renewal->add_meta_data( '_wc_klarna_previous_order_id', 'parent-replaced-kustom-order' );
 		$renewal->update_meta_data( '_wc_klarna_capture_id', 'parent-kustom-capture' );
 		$renewal->update_meta_data( '_ywgc_applied_gift_cards', [ 'GIFT-100' => 100.0 ] );
 		$renewal->update_meta_data( '_ywgc_applied_gift_cards_totals', 100.0 );
@@ -181,6 +182,7 @@ class SubscriptionsTest extends IntegrationTestCase {
 
 		// Identifiers belong to the parent order, not to this renewal.
 		$this->assertSame( '', $copied->get_meta( '_wc_klarna_order_id', true ) );
+		$this->assertSame( [], $copied->get_meta( '_wc_klarna_previous_order_id', false ), 'A Kustom order the parent replaced must not confirm the renewal.' );
 		$this->assertSame( '', $copied->get_meta( '_wc_klarna_capture_id', true ) );
 
 		// The YITH gift card paid the parent order only.

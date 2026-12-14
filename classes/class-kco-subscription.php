@@ -537,6 +537,7 @@ class KCO_Subscription {
 
 		// The Data Copier inherits these from the subscription; they belong to the parent order, not this renewal.
 		$renewal_order->delete_meta_data( '_wc_klarna_order_id' );
+		$renewal_order->delete_meta_data( '_wc_klarna_previous_order_id' );
 		$renewal_order->delete_meta_data( '_wc_klarna_capture_id' );
 
 		// YITH Gift Cards meta is also inherited, but the gift card only paid the parent order.
