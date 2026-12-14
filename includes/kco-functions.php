@@ -1215,8 +1215,11 @@ function kco_set_kustom_order_id( $order, $kustom_order_id ) {
 	$kustom_order_id       = sanitize_key( (string) $kustom_order_id );
 	$saved_kustom_order_id = (string) $order->get_meta( '_wc_klarna_order_id', true );
 
+	// A renewal or resubscribe order can carry the Kustom order of the order it was copied from, which never paid for it.
+	$is_copied_order = function_exists( 'wcs_order_contains_subscription' ) && wcs_order_contains_subscription( $order, array( 'renewal', 'resubscribe' ) );
+
 	$replaced_kustom_order_ids = wp_list_pluck( $order->get_meta( '_wc_klarna_previous_order_id', false ), 'value' );
-	if ( '' !== $saved_kustom_order_id && $saved_kustom_order_id !== $kustom_order_id && ! in_array( $saved_kustom_order_id, $replaced_kustom_order_ids, true ) ) {
+	if ( ! $is_copied_order && '' !== $saved_kustom_order_id && $saved_kustom_order_id !== $kustom_order_id && ! in_array( $saved_kustom_order_id, $replaced_kustom_order_ids, true ) ) {
 		$order->add_meta_data( '_wc_klarna_previous_order_id', $saved_kustom_order_id );
 	}
 

@@ -514,6 +514,12 @@ class KCO_Subscription {
 			}
 		}
 
+		// A renewal never replaces a Kustom order of its own (see kco_set_kustom_order_id()), so any replaced one is inherited.
+		if ( ! empty( $renewal_order->get_meta( '_wc_klarna_previous_order_id', false ) ) ) {
+			$renewal_order->delete_meta_data( '_wc_klarna_previous_order_id' );
+			$deleted = true;
+		}
+
 		if ( $deleted ) {
 			$renewal_order->save_meta_data();
 		}

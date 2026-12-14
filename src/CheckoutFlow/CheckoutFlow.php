@@ -180,7 +180,7 @@ abstract class CheckoutFlow {
 		// Set Kustom Checkout flow.
 		$order->update_meta_data( '_wc_klarna_checkout_flow', sanitize_text_field( $checkout_flow ) );
 
-		// Set Kustom order ID. One it replaces is kept, since the customer can still complete that Kustom order.
+		// Set Kustom order ID. The one it replaces is kept, since the customer can still complete that Kustom order.
 		kco_set_kustom_order_id( $order, $klarna_order['order_id'] );
 
 		// Set recurring order.
