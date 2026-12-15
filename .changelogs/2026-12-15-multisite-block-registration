@@ -1,0 +1,4 @@
+Type: Fix
+Needs Documentation: no
+
+Fixed Kustom Checkout missing from the block checkout when WooCommerce loads before it, e.g. network-activated on a multisite.
