@@ -74,6 +74,7 @@ class SubscriptionsTest extends IntegrationTestCase {
 
 		// What the Data Copier put on renewals created before those keys were excluded.
 		$renewal->update_meta_data( '_wc_klarna_order_id', 'parent-kustom-order' );
+		$renewal->add_meta_data( '_wc_klarna_previous_order_id', 'parent-replaced-kustom-order' );
 		$renewal->update_meta_data( '_wc_klarna_capture_id', 'parent-kustom-capture' );
 		$renewal->save();
 
@@ -98,6 +99,7 @@ class SubscriptionsTest extends IntegrationTestCase {
 		// The parent's identifiers must not survive the attempt, whichever way it went.
 		$this->assertNotSame( 'parent-kustom-order', $settled->get_meta( '_wc_klarna_order_id', true ) );
 		$this->assertSame( '', $settled->get_meta( '_wc_klarna_capture_id', true ) );
+		$this->assertSame( [], $settled->get_meta( '_wc_klarna_previous_order_id', false ), 'A Kustom order the parent replaced must not confirm the renewal.' );
 
 		if ( $succeeds ) {
 			$this->assertSame( 'kustom-renewal-1', $settled->get_meta( '_wc_klarna_order_id', true ) );
@@ -117,6 +119,36 @@ class SubscriptionsTest extends IntegrationTestCase {
 			'a successful charge' => [ true, 'kustom-renewal-1' ],
 			'a refused charge'    => [ false, 'failed' ],
 		];
+	}
+
+	/**
+	 * A renewal paid on the pay for order page does not keep the parent's Kustom order it
+	 * inherited, or that payment could confirm the renewal too.
+	 */
+	public function test_a_renewal_paid_on_the_pay_for_order_page_does_not_keep_the_parents_kustom_order(): void {
+		$parent = $this->haveGatewayOrder();
+		$parent->update_meta_data( '_wc_klarna_order_id', 'parent-kustom-order' );
+		$parent->save();
+
+		$subscription = $this->haveSubscriptionFor( $parent );
+		$renewal      = $this->haveRenewalOrderFor( $this->reload( $subscription ) );
+
+		// A renewal created while the subscription was not paid with Kustom keeps what the Data Copier gave it.
+		$renewal->set_payment_method( 'kco' );
+		$renewal->update_meta_data( '_wc_klarna_order_id', 'parent-kustom-order' );
+		$renewal->save();
+
+		kco_set_kustom_order_id( $renewal, 'kustom-renewal-hpp' );
+		$renewal->save();
+
+		$saved = $this->reload( $renewal );
+		$this->assertSame( [ 'kustom-renewal-hpp' ], kco_get_kustom_order_ids( $saved ) );
+		$this->assertFalse( kco_order_has_kustom_order( $saved, 'parent-kustom-order' ) );
+
+		kco_confirm_klarna_order( $saved->get_id(), 'parent-kustom-order' );
+
+		$this->assertNull( $this->reload( $renewal )->get_date_paid() );
+		$this->assertNoGatewayRequests();
 	}
 
 	/**
@@ -167,6 +199,7 @@ class SubscriptionsTest extends IntegrationTestCase {
 
 		// The Data Copier does not exclude these, so a fresh renewal arrives carrying the parent's.
 		$renewal->update_meta_data( '_wc_klarna_order_id', 'parent-kustom-order' );
+		$renewal->add_meta_data( '_wc_klarna_previous_order_id', 'parent-replaced-kustom-order' );
 		$renewal->update_meta_data( '_wc_klarna_capture_id', 'parent-kustom-capture' );
 		$renewal->update_meta_data( '_ywgc_applied_gift_cards', [ 'GIFT-100' => 100.0 ] );
 		$renewal->update_meta_data( '_ywgc_applied_gift_cards_totals', 100.0 );
@@ -181,6 +214,7 @@ class SubscriptionsTest extends IntegrationTestCase {
 
 		// Identifiers belong to the parent order, not to this renewal.
 		$this->assertSame( '', $copied->get_meta( '_wc_klarna_order_id', true ) );
+		$this->assertSame( [], $copied->get_meta( '_wc_klarna_previous_order_id', false ), 'A Kustom order the parent replaced must not confirm the renewal.' );
 		$this->assertSame( '', $copied->get_meta( '_wc_klarna_capture_id', true ) );
 
 		// The YITH gift card paid the parent order only.

@@ -123,6 +123,7 @@ class KCO_API_Callbacks {
 
 				// The Woo order was already created. Check if order status was set (in process_payment_handler).
 				if ( empty( $order->get_date_paid() ) ) {
+					kco_use_kustom_order( $order, $klarna_order_id );
 					if ( 'ACCEPTED' === $klarna_order['fraud_status'] ) {
 						$order->payment_complete( $klarna_order_id );
 						// translators: Kustom order ID.
