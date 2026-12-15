@@ -113,6 +113,22 @@ class BlockOrderValidationTest extends IntegrationTestCase {
 	}
 
 	/**
+	 * Validating a pending order that the pay for order page gave another Kustom order keeps that one as replaced, so
+	 * the hosted payment page can still confirm the order if the shopper pays there instead.
+	 */
+	public function test_validating_a_pending_order_keeps_the_kustom_order_it_replaces(): void {
+		$order = $this->haveIframeOrderToValidate( [], [ 'referenced' => true ] );
+		$order->update_meta_data( '_wc_klarna_order_id', 'kustom-order-hpp' );
+		$order->save();
+
+		( new OrderController() )->validate( $this->validationRequest( self::KUSTOM_ORDER_ID ) );
+
+		$saved = $this->reload( $order );
+		$this->assertSame( self::KUSTOM_ORDER_ID, $saved->get_meta( '_wc_klarna_order_id' ) );
+		$this->assertSame( [ 'kustom-order-hpp' ], array_values( wp_list_pluck( $saved->get_meta( '_wc_klarna_previous_order_id', false ), 'value' ) ) );
+	}
+
+	/**
 	 * @dataProvider provide_customer_notes
 	 */
 	public function test_the_customer_note_reaches_the_order( ?string $session_note, string $order_note, string $expected ): void {
