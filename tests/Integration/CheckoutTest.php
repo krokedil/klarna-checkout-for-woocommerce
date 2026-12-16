@@ -89,6 +89,45 @@ class CheckoutTest extends IntegrationTestCase {
 	}
 
 	/**
+	 * Since WooCommerce 11.3.1 the Store API pays an existing order as its order-pay endpoint. The block validation
+	 * pays a pending order that way, and must keep the embedded flow, or it creates a hosted payment page order that
+	 * replaces the Kustom order the shopper is paying with.
+	 *
+	 * @dataProvider provide_order_pay_requests
+	 */
+	public function test_the_order_pay_endpoint_picks_the_handler( bool $store_api, array $payment_data, string $expected ): void {
+		global $wp;
+
+		$this->haveCheckoutBlockOnTheCheckoutPage();
+
+		$query_vars = $wp->query_vars;
+		$post       = $_POST;
+
+		$this->requestUri       = $_SERVER['REQUEST_URI'] ?? '';
+		$_SERVER['REQUEST_URI'] = $store_api ? '/wp-json/wc/store/v1/checkout/123' : '/checkout/order-pay/123/';
+		$wp->query_vars[ WC()->query->get_query_vars()['order-pay'] ] = 123;
+		$_POST = $payment_data; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- The Store API puts the payment data here.
+
+		try {
+			$this->assertInstanceOf( $expected, CheckoutFlow::get_handler() );
+		} finally {
+			$wp->query_vars = $query_vars;
+			$_POST          = $post;
+		}
+	}
+
+	/** @return array<string, array{0: bool, 1: array<string, string>, 2: class-string}> */
+	public function provide_order_pay_requests(): array {
+		return [
+			'the block validation paying a pending order' => [ true, [ '_wc_klarna_checkout_flow' => 'embedded' ], EmbeddedBlockFlow::class ],
+			'an express order paying an existing order'   => [ true, [ '_kco_express' => 'cart' ], EmbeddedBlockFlow::class ],
+			'another Store API request to pay an order'   => [ true, [], RedirectFlow::class ],
+			'the pay for order page'                      => [ false, [], RedirectFlow::class ],
+			'the pay for order page, with the flow field' => [ false, [ '_wc_klarna_checkout_flow' => 'embedded' ], RedirectFlow::class ],
+		];
+	}
+
+	/**
 	 * Swaps the checkout page's shortcode for the WooCommerce checkout block. KSES is
 	 * dropped for the save because a block delimiter is an HTML comment, and KSES
 	 * strips those from anyone who may not post unfiltered HTML, which is nobody in CLI.
