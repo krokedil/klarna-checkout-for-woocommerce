@@ -6,8 +6,8 @@ Requires at least: 5.0
 Tested up to: 7.2
 Requires PHP: 7.4
 WC requires at least: 9.7.0
-WC tested up to: 11.3.1
-Stable tag: 2.25.1
+WC tested up to: 11.3.2
+Stable tag: 2.25.2
 License: GPLv3 or later
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -50,6 +50,13 @@ Kustom Checkout works for merchants in Sweden, Finland, Norway, Germany, Austria
 For help setting up and configuring Kustom Checkout for WooCommerce please refer to our [documentation](https://docs.krokedil.com/kustom-checkout-for-woocommerce/).
 
 == Changelog ==
+= 2026-12-16    - version 2.25.2 =
+* Fix           - Fixed the checkout block replacing the shipping option Kustom Shipping Assistant preselects with the zone's first shipping method, which made the order fail validation with "Cart hash mismatch" unless the shopper picked the option again.
+* Fix           - Fixed paid orders not being confirmed when the customer had also started paying for the order on the pay for order page.
+* Fix           - Fixed the block checkout creating an extra Kustom order and hosted payment page session when a pending order was purchased again, since WooCommerce 11.3.1 processes that payment as the pay for order page.
+* Fix           - Fixed the block checkout refusing a repeated purchase of a pending order when WooCommerce Subscriptions is active.
+* Fix           - Fixed Kustom Checkout missing from the block checkout when WooCommerce loads before it, e.g. network-activated on a multisite.
+
 = 2026-12-09    - version 2.25.1 =
 * Tweak         - Improved order handling for external payment methods. Thanks to Naoki Kawahigashi for reporting the issue.
 * Tweak         - Improved how orders are matched to their Kustom payment when the order is confirmed.

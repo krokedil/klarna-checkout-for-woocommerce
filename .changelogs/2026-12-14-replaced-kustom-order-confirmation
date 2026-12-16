@@ -1,4 +1,0 @@
-Type: Fix
-Needs Documentation: no
-
-Fixed paid orders not being confirmed when the customer had also started paying for the order on the pay for order page.

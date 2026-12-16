@@ -1,4 +1,0 @@
-Type: Fix
-Needs Documentation: no
-
-Fixed the block checkout refusing a repeated purchase of a pending order when WooCommerce Subscriptions is active.

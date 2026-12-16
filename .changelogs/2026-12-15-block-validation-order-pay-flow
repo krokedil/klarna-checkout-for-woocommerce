@@ -1,4 +1,0 @@
-Type: Fix
-Needs Documentation: no
-
-Fixed the block checkout creating an extra Kustom order and hosted payment page session when a pending order was purchased again, since WooCommerce 11.3.1 processes that payment as the pay for order page.
