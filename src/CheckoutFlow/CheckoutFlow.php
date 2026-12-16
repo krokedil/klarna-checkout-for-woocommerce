@@ -50,16 +50,20 @@ abstract class CheckoutFlow {
 		$order_pay      = is_wc_endpoint_url( 'order-pay' );
 		$blocks_enabled = BlocksUtility::is_checkout_block_enabled();
 
+		$is_store_api = WC()->is_store_api_request();
+		$is_express   = $is_store_api && ! empty( $_POST[ Express::ORDER_META ] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only checks presence, set by OrderValidation.
+		$is_embedded  = $is_store_api && 'embedded' === sanitize_key( wp_unslash( $_POST['_wc_klarna_checkout_flow'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only compares, set by OrderValidation.
+		if ( $is_express || $is_embedded ) {
+			return new EmbeddedBlockFlow();
+		}
+
 		// If we are on the change_payment or order_pay pages, use the redirect flow no matter the setting.
 		if ( $change_payment || $order_pay ) {
 			return new RedirectFlow();
 		}
 
-		// Express orders are always placed through the Store API, like the block checkout. It puts the payment data in $_POST.
-		$is_express = WC()->is_store_api_request() && ! empty( $_POST[ Express::ORDER_META ] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only checks presence, set by OrderValidation.
-
 		// If the checkout block is enabled, use the embedded block flow no matter the setting.
-		if ( $blocks_enabled || $is_express ) {
+		if ( $blocks_enabled ) {
 			return new EmbeddedBlockFlow();
 		}
 
@@ -180,8 +184,8 @@ abstract class CheckoutFlow {
 		// Set Kustom Checkout flow.
 		$order->update_meta_data( '_wc_klarna_checkout_flow', sanitize_text_field( $checkout_flow ) );
 
-		// Set Kustom order ID.
-		$order->update_meta_data( '_wc_klarna_order_id', sanitize_key( $klarna_order['order_id'] ) );
+		// Set Kustom order ID. The one it replaces is kept, since the customer can still complete that Kustom order.
+		kco_set_kustom_order_id( $order, $klarna_order['order_id'] );
 
 		// Set recurring order.
 		$kco_recurring_order = isset( $klarna_order['recurring'] ) && true === $klarna_order['recurring'] ? 'yes' : 'no';

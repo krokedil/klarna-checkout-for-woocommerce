@@ -8,7 +8,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Language-Team: Krokedil <info@krokedil.se>\n"
 "Last-Translator: Krokedil <info@krokedil.se>\n"
-"POT-Creation-Date: 2026-12-09 09:20+0000\n"
+"POT-Creation-Date: 2026-12-16 08:34+0000\n"
 "Report-Msgid-Bugs-To: http://krokedil.se\n"
 "X-Poedit-Basepath: ..\n"
 "X-Poedit-KeywordsList: __;_e;_ex:1,2c;_n:1,2;_n_noop:1,2;_nx:1,2,4c;_nx_noop:1,2,3c;_x:1,2c;esc_attr__;esc_attr_e;esc_attr_x:1,2c;esc_html__;esc_html_e;esc_html_x:1,2c\n"
@@ -34,15 +34,15 @@ msgid "Your installation of Kustom Checkout for WooCommerce is not complete. If 
 msgstr ""
 
 #. translators: Kustom order ID.
-#: ../classes/class-kco-api-callbacks.php:143, ../includes/kco-functions.php:709
+#: ../classes/class-kco-api-callbacks.php:144, ../includes/kco-functions.php:709
 msgid "Kustom order is under review, order ID: %s."
 msgstr ""
 
-#: ../classes/class-kco-api-callbacks.php:140
+#: ../classes/class-kco-api-callbacks.php:141
 msgid "Kustom Checkout order was rejected."
 msgstr ""
 
-#: ../classes/class-kco-api-callbacks.php:129, ../includes/kco-functions.php:694
+#: ../classes/class-kco-api-callbacks.php:130, ../includes/kco-functions.php:694
 msgid "Payment via Kustom Checkout, order ID: %s"
 msgstr ""
 
@@ -534,16 +534,16 @@ msgstr ""
 msgid "Subscription payment made with Kustom. Kustom order id: %s"
 msgstr ""
 
-#: ../classes/class-kco-subscription.php:631
+#: ../classes/class-kco-subscription.php:638
 msgid "Kustom recurring token"
 msgstr ""
 
 #. translators: %s Kustom recurring token.
-#: ../classes/class-kco-subscription.php:703
+#: ../classes/class-kco-subscription.php:710
 msgid "Payment method changed via Kustom Checkout. New recurring token for subscription: %s"
 msgstr ""
 
-#: ../classes/class-kco-subscription.php:750
+#: ../classes/class-kco-subscription.php:757
 msgid "Thank you, your subscription payment method is now updated."
 msgstr ""
 
@@ -628,15 +628,15 @@ msgstr ""
 msgid "Invalid order ID."
 msgstr ""
 
-#: ../src/CheckoutFlow/CheckoutFlow.php:109
+#: ../src/CheckoutFlow/CheckoutFlow.php:113
 msgid "Kustom order ID not found."
 msgstr ""
 
-#: ../src/CheckoutFlow/CheckoutFlow.php:163
+#: ../src/CheckoutFlow/CheckoutFlow.php:167
 msgid "Kustom order not found or an error occurred."
 msgstr ""
 
-#: ../src/CheckoutFlow/CheckoutFlow.php:289
+#: ../src/CheckoutFlow/CheckoutFlow.php:293
 msgid "There was an error processing your payment. Please try again."
 msgstr ""
 

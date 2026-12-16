@@ -22,6 +22,7 @@ class Checkout {
 		add_action( 'kco_wc_confirm_klarna_order', array( $this, 'save_ingrid_tos_id' ), 10, 2 );
 		add_action( 'kco_update_shipping_data', array( $this, 'clear_shipping_and_recalculate' ) );
 		add_filter( 'kco_wc_chosen_shipping_method', array( $this, 'set_shipping_method' ) );
+		add_filter( 'woocommerce_shipping_chosen_method', array( $this, 'keep_chosen_shipping_rate' ), 10, 3 );
 		add_filter( 'kco_check_if_needs_payment', array( $this, 'change_check_if_needs_payment' ) );
 	}
 
@@ -49,6 +50,26 @@ class Checkout {
 		$rate_id = $this->get_shipping_rate_id();
 
 		return array( null !== $rate_id ? $rate_id : 'klarna_kss' );
+	}
+
+	/**
+	 * Keep the chosen Kustom Shipping Assistant rate when WooCommerce falls back to its default rate.
+	 *
+	 * @param string       $default       The rate id WooCommerce falls back to.
+	 * @param array        $rates         The available shipping rates, keyed by rate id.
+	 * @param string|false $chosen_method The rate id chosen before the fallback.
+	 * @return string
+	 */
+	public function keep_chosen_shipping_rate( $default, $rates, $chosen_method ) { //phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames -- Matches the WooCommerce filter's parameter name.
+		if ( ! is_string( $chosen_method ) || 'klarna_kss' !== current( explode( ':', $chosen_method ) ) ) {
+			return $default;
+		}
+
+		if ( ! WC()->session->get( 'kco_kss_enabled' ) || ! isset( $rates[ $chosen_method ] ) ) {
+			return $default;
+		}
+
+		return $chosen_method;
 	}
 
 	/**

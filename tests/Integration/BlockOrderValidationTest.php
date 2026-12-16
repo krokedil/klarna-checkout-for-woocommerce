@@ -103,6 +103,37 @@ class BlockOrderValidationTest extends IntegrationTestCase {
 		}
 	}
 
+	/**
+	 * Kustom calls the validation server to server, so there is no WooCommerce session. A woocommerce_order_has_status
+	 * filter that reads the session, as WooCommerce Subscriptions has, must not break the validation of a pending order.
+	 */
+	public function test_a_pending_order_validates_without_a_session_despite_a_has_status_filter(): void {
+		$order = $this->haveIframeOrderToValidate( [], [ 'referenced' => true ], [ 'status' => 'pending' ] );
+
+		// What WCS_Cart_Renewal::set_renewal_order_cart_hash_on_block_checkout() does.
+		$reads_session = static function ( $has_status, $order, $status ) {
+			if ( $has_status || 'checkout-draft' !== $status ) {
+				return $has_status;
+			}
+			WC()->session->get( 'store_api_draft_order', 0 );
+
+			return $has_status;
+		};
+		add_filter( 'woocommerce_order_has_status', $reads_session, 10, 3 );
+
+		$session      = WC()->session;
+		WC()->session = null;
+		try {
+			$response = ( new OrderController() )->validate( $this->validationRequest( self::KUSTOM_ORDER_ID ) );
+		} finally {
+			WC()->session = $session;
+			remove_filter( 'woocommerce_order_has_status', $reads_session, 10 );
+		}
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertStringEndsWith( 'wc/store/v1/checkout/' . $order->get_id(), $this->storeApiCheckoutRequest()['url'] );
+	}
+
 	/** @return array<string, array{0: string, 1: bool}> */
 	public function provide_referenced_orders(): array {
 		return [
@@ -110,6 +141,22 @@ class BlockOrderValidationTest extends IntegrationTestCase {
 			'a failed order'  => [ 'failed', true ],
 			'a draft'         => [ 'checkout-draft', false ],
 		];
+	}
+
+	/**
+	 * Validating a pending order that the pay for order page gave another Kustom order keeps that one as replaced, so
+	 * the hosted payment page can still confirm the order if the shopper pays there instead.
+	 */
+	public function test_validating_a_pending_order_keeps_the_kustom_order_it_replaces(): void {
+		$order = $this->haveIframeOrderToValidate( [], [ 'referenced' => true ] );
+		$order->update_meta_data( '_wc_klarna_order_id', 'kustom-order-hpp' );
+		$order->save();
+
+		( new OrderController() )->validate( $this->validationRequest( self::KUSTOM_ORDER_ID ) );
+
+		$saved = $this->reload( $order );
+		$this->assertSame( self::KUSTOM_ORDER_ID, $saved->get_meta( '_wc_klarna_order_id' ) );
+		$this->assertSame( [ 'kustom-order-hpp' ], array_values( wp_list_pluck( $saved->get_meta( '_wc_klarna_previous_order_id', false ), 'value' ) ) );
 	}
 
 	/**

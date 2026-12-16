@@ -650,9 +650,8 @@ function kco_confirm_klarna_order( $order_id = null, $klarna_order_id = null ) {
 				return;
 			}
 
-			// Confirm with the Kustom order saved on this order, compared the way it was saved.
-			$saved_klarna_order_id = sanitize_key( (string) $order->get_meta( '_wc_klarna_order_id' ) );
-			if ( 'kco' !== $order->get_payment_method() || '' === $saved_klarna_order_id || ! hash_equals( $saved_klarna_order_id, sanitize_key( (string) $klarna_order_id ) ) ) {
+			// Confirm only with a Kustom order saved on this order, compared the way it was saved.
+			if ( 'kco' !== $order->get_payment_method() || ! kco_order_has_kustom_order( $order, $klarna_order_id ) ) {
 				KCO_Logger::log( "{$klarna_order_id}: Not confirming order {$order_id}, it is not paid with this Kustom order." );
 				return;
 			}
@@ -665,6 +664,7 @@ function kco_confirm_klarna_order( $order_id = null, $klarna_order_id = null ) {
 					return;
 				}
 
+				kco_use_kustom_order( $order, $klarna_order_id );
 				kco_maybe_save_surcharge( $order_id, $klarna_order );
 				kco_maybe_save_org_nr( $order_id, $klarna_order );
 				kco_maybe_save_reference( $order_id, $klarna_order );
@@ -1134,6 +1134,12 @@ function kco_get_order_by_klarna_id( $klarna_order_id, $date_after = null ) {
 
 	$orders = wc_get_orders( $args );
 
+	// A Kustom order the order no longer has saved, since another one replaced it, e.g. on the pay for order page.
+	if ( empty( $orders ) ) {
+		$args['meta_key'] = '_wc_klarna_previous_order_id'; // phpcs:ignore WordPress.DB.SlowDBQuery -- We need to query by meta key.
+		$orders           = wc_get_orders( $args );
+	}
+
 	// If the orders array is empty, return false.
 	if ( empty( $orders ) ) {
 		return false;
@@ -1142,15 +1148,103 @@ function kco_get_order_by_klarna_id( $klarna_order_id, $date_after = null ) {
 	// Get the first order in the array.
 	$order = reset( $orders );
 
-	// Validate that the order actuall has the metadata we're looking for, and that it is the same.
-	$meta_value = $order->get_meta( '_wc_klarna_order_id', true );
-
-	// If the meta value is not the same as the Kustom order id, return false.
-	if ( $meta_value !== $klarna_order_id ) {
+	// Validate that the order actually has the Kustom order id saved, exactly as given.
+	if ( ! in_array( $klarna_order_id, kco_get_kustom_order_ids( $order ), true ) ) {
 		return false;
 	}
 
 	return $order;
+}
+
+/**
+ * Get every Kustom order id saved on an order: the current one first, then those it replaced.
+ *
+ * @param WC_Order $order The WooCommerce order.
+ * @return string[]
+ */
+function kco_get_kustom_order_ids( $order ) {
+	$kustom_order_ids = array( (string) $order->get_meta( '_wc_klarna_order_id', true ) );
+	foreach ( $order->get_meta( '_wc_klarna_previous_order_id', false ) as $meta ) {
+		$kustom_order_ids[] = (string) $meta->value;
+	}
+
+	return array_values(
+		array_unique(
+			array_filter(
+				$kustom_order_ids,
+				static function ( $kustom_order_id ) {
+					return '' !== $kustom_order_id;
+				}
+			)
+		)
+	);
+}
+
+/**
+ * Whether a Kustom order was created for the order, as its current Kustom order or one that was replaced.
+ *
+ * @param WC_Order $order The WooCommerce order.
+ * @param string   $kustom_order_id The Kustom order id.
+ * @return bool
+ */
+function kco_order_has_kustom_order( $order, $kustom_order_id ) {
+	$kustom_order_id = sanitize_key( (string) $kustom_order_id );
+	if ( '' === $kustom_order_id ) {
+		return false;
+	}
+
+	foreach ( kco_get_kustom_order_ids( $order ) as $saved_kustom_order_id ) {
+		if ( hash_equals( sanitize_key( $saved_kustom_order_id ), $kustom_order_id ) ) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+/**
+ * Set the Kustom order id on an order. A different id already saved is kept, so the Kustom order it belongs to can still confirm the order.
+ *
+ * Does not save the order.
+ *
+ * @param WC_Order $order The WooCommerce order.
+ * @param string   $kustom_order_id The Kustom order id.
+ * @return void
+ */
+function kco_set_kustom_order_id( $order, $kustom_order_id ) {
+	$kustom_order_id       = sanitize_key( (string) $kustom_order_id );
+	$saved_kustom_order_id = (string) $order->get_meta( '_wc_klarna_order_id', true );
+
+	// A renewal or resubscribe order can carry the Kustom order of the order it was copied from, which never paid for it.
+	$is_copied_order = function_exists( 'wcs_order_contains_subscription' ) && wcs_order_contains_subscription( $order, array( 'renewal', 'resubscribe' ) );
+
+	$replaced_kustom_order_ids = wp_list_pluck( $order->get_meta( '_wc_klarna_previous_order_id', false ), 'value' );
+	if ( ! $is_copied_order && '' !== $saved_kustom_order_id && $saved_kustom_order_id !== $kustom_order_id && ! in_array( $saved_kustom_order_id, $replaced_kustom_order_ids, true ) ) {
+		$order->add_meta_data( '_wc_klarna_previous_order_id', $saved_kustom_order_id );
+	}
+
+	// A replaced Kustom order that becomes the current one again is no longer replaced.
+	$order->delete_meta_data_value( '_wc_klarna_previous_order_id', $kustom_order_id );
+	$order->update_meta_data( '_wc_klarna_order_id', $kustom_order_id );
+}
+
+/**
+ * Make the Kustom order that is paying for the order its current Kustom order, if another one replaced it.
+ *
+ * @param WC_Order $order The WooCommerce order.
+ * @param string   $kustom_order_id The Kustom order id, already matched to the order with kco_order_has_kustom_order().
+ * @return void
+ */
+function kco_use_kustom_order( $order, $kustom_order_id ) {
+	$saved_kustom_order_id = (string) $order->get_meta( '_wc_klarna_order_id', true );
+	if ( sanitize_key( $saved_kustom_order_id ) === sanitize_key( (string) $kustom_order_id ) ) {
+		return;
+	}
+
+	kco_set_kustom_order_id( $order, $kustom_order_id );
+	$order->save();
+
+	KCO_Logger::log( "{$kustom_order_id}: Order {$order->get_id()} is paid with this Kustom order, which Kustom order {$saved_kustom_order_id} had replaced. Saved it as the order's Kustom order." );
 }
 
 /**

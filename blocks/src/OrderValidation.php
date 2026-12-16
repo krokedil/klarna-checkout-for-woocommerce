@@ -48,8 +48,8 @@ class OrderValidation {
 		}
 
 		if ( $pay_order ) {
-			// Set the Kustom order id in the order meta data.
-			$pay_order->update_meta_data( '_wc_klarna_order_id', sanitize_key( $klarna_order_id ) );
+			// Set the Kustom order id in the order meta data, keeping one it replaces, e.g. from the pay for order page.
+			kco_set_kustom_order_id( $pay_order, $klarna_order_id );
 
 			// Set the customers billing email from the Kustom order.
 			$pay_order->set_billing_email( $klarna_order['billing_address']['email'] ?? '' );
@@ -313,7 +313,7 @@ class OrderValidation {
 	 * @return bool
 	 */
 	private static function is_draft( $order ) {
-		return $order->has_status( 'checkout-draft' );
+		return 'checkout-draft' === $order->get_status();
 	}
 
 	/**
