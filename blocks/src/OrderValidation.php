@@ -313,7 +313,7 @@ class OrderValidation {
 	 * @return bool
 	 */
 	private static function is_draft( $order ) {
-		return $order->has_status( 'checkout-draft' );
+		return 'checkout-draft' === $order->get_status();
 	}
 
 	/**
