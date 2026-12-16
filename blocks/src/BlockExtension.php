@@ -51,10 +51,15 @@ class BlockExtension {
 	 * @return void
 	 */
 	public function init_checkout_block() {
-		// Register woocommerce_blocks_loaded callbacks immediately — this action fires
-		// during plugins_loaded so hooks must be registered before it fires.
-		add_action( 'woocommerce_blocks_loaded', array( $this, 'register_callbacks' ) );
-		add_action( 'woocommerce_blocks_loaded', array( $this, 'register_method' ) );
+		// WooCommerce fires woocommerce_blocks_loaded on plugins_loaded, at the same priority this runs. It has already
+		// fired when WooCommerce loads first, e.g. network-activated on a multisite, so register right away then.
+		if ( did_action( 'woocommerce_blocks_loaded' ) ) {
+			$this->register_callbacks();
+			$this->register_method();
+		} else {
+			add_action( 'woocommerce_blocks_loaded', array( $this, 'register_callbacks' ) );
+			add_action( 'woocommerce_blocks_loaded', array( $this, 'register_method' ) );
+		}
 
 		// Defer the is_checkout_block_enabled() check to init so wc_get_page_id() is not
 		// called before WordPress has initialized — prevents _doing_it_wrong notices in
