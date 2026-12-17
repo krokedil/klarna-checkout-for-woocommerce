@@ -76,6 +76,8 @@ class PendingOrders {
 				)
 			);
 		}
+
+		\kco_signal_order_confirmed( $order, $klarna_order_id, (string) $klarna_order->fraud_status, (string) ( $klarna_order->initial_payment_method->type ?? '' ) );
 	}
 
 	/**
