@@ -26,8 +26,9 @@ class UrlUtility {
 			$rest   = $matches[2];
 		}
 
+		// Keep the RFC 3986 unreserved and reserved characters, and % only where it starts a valid escape.
 		$encoded = preg_replace_callback(
-			'/[^\x21-\x7E]+/',
+			'/%(?![0-9A-Fa-f]{2})|[^A-Za-z0-9\-._~:\/?#@!$&\'()*+,;=%]+/',
 			function ( $chars ) {
 				return rawurlencode( $chars[0] );
 			},

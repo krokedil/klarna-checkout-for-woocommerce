@@ -137,6 +137,29 @@ class RequestsTest extends IntegrationTestCase {
 		);
 	}
 
+	/** A product image named with "™" once made Kustom Shipping Assistant return no shipping options. */
+	public function test_a_non_ascii_image_file_name_is_percent_encoded(): void {
+		$image_id = self::factory()->attachment->create_object(
+			[
+				'file'           => '2026/11/Sojourn™ Travel Pack.jpg',
+				'post_mime_type' => 'image/jpeg',
+			]
+		);
+		$product  = $this->haveSimpleProduct();
+		$product->set_image_id( $image_id );
+		$product->save();
+		$this->haveCartWith( [ [ $product, 1 ] ] );
+
+		$cart = new \KCO_Request_Cart();
+		$cart->process_data();
+
+		$this->assertStringEndsWith(
+			'/2026/11/Sojourn%E2%84%A2%20Travel%20Pack.jpg',
+			$cart->get_order_lines()[0]['image_url'] ?? '',
+			'Kustom must get an image URL without raw non-ASCII characters or spaces.'
+		);
+	}
+
 	/**
 	 * The body a create-order request carries.
 	 *
