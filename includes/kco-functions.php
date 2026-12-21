@@ -620,8 +620,8 @@ function kco_unset_sessions() {
  * Signals that a fraud status from Kustom has been applied to a WooCommerce order, once per status.
  *
  * The confirmation page, the push notification and the pending order notification all apply fraud statuses. The last
- * signalled status is saved on the order, so the same status is never signalled twice, while a pending order is
- * signalled again when its final status arrives.
+ * signalled Kustom order and status are saved on the order, so the same status is never signalled twice for one Kustom
+ * order, while a pending order is signalled again when its final status arrives.
  *
  * @param WC_Order $order           The WooCommerce order.
  * @param string   $klarna_order_id The Kustom order ID.
@@ -630,18 +630,24 @@ function kco_unset_sessions() {
  * @return void
  */
 function kco_signal_order_confirmed( $order, $klarna_order_id, $fraud_status, $payment_method = '' ) {
-	if ( ! $order instanceof WC_Order || '' === $fraud_status || $order->get_meta( '_kco_signalled_fraud_status' ) === $fraud_status ) {
+	if ( ! $order instanceof WC_Order || '' === $fraud_status ) {
+		return;
+	}
+
+	// Keyed on the Kustom order too: an order paid again with a new Kustom order may end in the same status.
+	$signature = "{$klarna_order_id}:{$fraud_status}";
+	if ( $order->get_meta( '_kco_signalled_fraud_status' ) === $signature ) {
 		return;
 	}
 
 	// Only the meta is saved: a full save() would persist unrelated pending changes and fire woocommerce_update_order.
-	$order->update_meta_data( '_kco_signalled_fraud_status', $fraud_status );
+	$order->update_meta_data( '_kco_signalled_fraud_status', $signature );
 	$order->save_meta_data();
 
 	/**
 	 * Fires when a fraud status from Kustom has been applied to a WooCommerce order.
 	 *
-	 * Fires once per order and fraud status, from whichever flow applies it first: the confirmation page, the push
+	 * Fires once per order, Kustom order and fraud status, from whichever flow applies it first: the confirmation page, the push
 	 * notification or the pending order notification. A PENDING order fires again when Kustom sends its final status.
 	 * Carries only ids and codes, never customer data, and does not affect the flow.
 	 *
@@ -671,9 +677,10 @@ function kco_signal_order_mismatch( $order, $klarna_order, $reason ) {
 		return;
 	}
 
-	$kustom_amount = absint( $klarna_order['order_amount'] ?? 0 );
-	$wc_amount     = absint( wc_format_decimal( $order->get_total() * 100, 0 ) );
-	$signature     = "{$reason}:{$kustom_amount}:{$wc_amount}";
+	$klarna_order_id = (string) ( $klarna_order['order_id'] ?? '' );
+	$kustom_amount   = absint( $klarna_order['order_amount'] ?? 0 );
+	$wc_amount       = absint( wc_format_decimal( $order->get_total() * 100, 0 ) );
+	$signature       = "{$klarna_order_id}:{$reason}:{$kustom_amount}:{$wc_amount}";
 
 	if ( $order->get_meta( '_kco_signalled_mismatch' ) === $signature ) {
 		return;
@@ -698,7 +705,7 @@ function kco_signal_order_mismatch( $order, $klarna_order, $reason ) {
 	 * @param int    $wc_amount       The WooCommerce order total in minor units.
 	 * @param string $currency        The order currency.
 	 */
-	do_action( 'kco_order_mismatch', $order->get_id(), (string) ( $klarna_order['order_id'] ?? '' ), $reason, $kustom_amount, $wc_amount, $order->get_currency() );
+	do_action( 'kco_order_mismatch', $order->get_id(), $klarna_order_id, $reason, $kustom_amount, $wc_amount, $order->get_currency() );
 }
 
 /**

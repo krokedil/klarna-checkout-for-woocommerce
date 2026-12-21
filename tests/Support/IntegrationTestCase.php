@@ -211,6 +211,24 @@ abstract class IntegrationTestCase extends WPTestCase {
 	}
 
 	/**
+	 * Records the arguments of every call to an action, one array per call.
+	 */
+	protected function recordAction( string $hook, int $accepted_args ): \ArrayObject {
+		$calls = new \ArrayObject();
+
+		add_action(
+			$hook,
+			static function ( ...$args ) use ( $calls ) {
+				$calls[] = $args;
+			},
+			10,
+			$accepted_args
+		);
+
+		return $calls;
+	}
+
+	/**
 	 * @param mixed $result The value to check.
 	 */
 	protected function assertWpErrorCode( string $expected_code, $result ): void {

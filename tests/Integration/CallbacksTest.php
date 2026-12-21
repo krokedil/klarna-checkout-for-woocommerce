@@ -207,6 +207,78 @@ class CallbacksTest extends IntegrationTestCase {
 		$this->assertGatewayRequestCount( 1, '', 'Only the lookup; nothing is acknowledged.' );
 	}
 
+	/** A retried confirmation that finds the same mismatch must not report it twice. */
+	public function test_a_total_mismatch_is_signalled_once(): void {
+		$order      = $this->haveOrderAwaitingConfirmation();
+		$mismatches = $this->recordAction( 'kco_order_mismatch', 6 );
+
+		for ( $attempt = 0; $attempt < 2; $attempt++ ) {
+			$this->willRetrieveManagedOrder(
+				[ 'order_amount' => 999, 'order_lines' => $this->orderLinesFor( $order ) ]
+			);
+			kco_confirm_klarna_order( $order->get_id(), 'kustom-order-123' );
+		}
+
+		$this->assertSame(
+			[ [ $order->get_id(), 'kustom-order-123', 'total_mismatch', 999, 12500, $order->get_currency() ] ],
+			$mismatches->getArrayCopy()
+		);
+	}
+
+	/**
+	 * The verdict is signalled once per status, so a repeated confirmation of an order under review stays quiet.
+	 *
+	 * @dataProvider provide_verdicts
+	 */
+	public function test_the_fraud_verdict_is_signalled_once( string $verdict ): void {
+		$order     = $this->haveOrderAwaitingConfirmation();
+		$confirmed = $this->recordAction( 'kco_order_confirmed', 4 );
+
+		// An accepted order is paid after the first run; the others reach the lookup again.
+		for ( $attempt = 0; $attempt < 2; $attempt++ ) {
+			$this->willRetrieveManagedOrder(
+				[
+					'fraud_status'           => $verdict,
+					'order_amount'           => 12500,
+					'order_lines'            => $this->orderLinesFor( $order ),
+					'initial_payment_method' => [ 'type' => 'CARD' ],
+				]
+			);
+			$this->willAcknowledge();
+			$this->willSetMerchantReference();
+			kco_confirm_klarna_order( $order->get_id(), 'kustom-order-123' );
+		}
+
+		$this->assertSame( [ [ $order->get_id(), 'kustom-order-123', $verdict, 'CARD' ] ], $confirmed->getArrayCopy() );
+	}
+
+	/** An order paid again with a new Kustom order is signalled again, even with the same verdict or mismatch. */
+	public function test_a_new_kustom_order_is_signalled_again(): void {
+		$order      = $this->haveOrderAwaitingConfirmation();
+		$confirmed  = $this->recordAction( 'kco_order_confirmed', 4 );
+		$mismatches = $this->recordAction( 'kco_order_mismatch', 6 );
+
+		foreach ( [ 'kustom-order-123', 'kustom-order-456' ] as $klarna_order_id ) {
+			$order->update_meta_data( '_wc_klarna_order_id', $klarna_order_id );
+			$order->save();
+
+			$this->willRetrieveManagedOrder(
+				[ 'order_id' => $klarna_order_id, 'order_amount' => 999, 'order_lines' => $this->orderLinesFor( $order ) ]
+			);
+			kco_confirm_klarna_order( $order->get_id(), $klarna_order_id );
+
+			$this->willRetrieveManagedOrder(
+				[ 'order_id' => $klarna_order_id, 'fraud_status' => 'PENDING', 'order_amount' => 12500, 'order_lines' => $this->orderLinesFor( $order ) ]
+			);
+			$this->willAcknowledge();
+			$this->willSetMerchantReference();
+			kco_confirm_klarna_order( $order->get_id(), $klarna_order_id );
+		}
+
+		$this->assertSame( [ 'kustom-order-123', 'kustom-order-456' ], array_column( $mismatches->getArrayCopy(), 1 ) );
+		$this->assertSame( [ 'kustom-order-123', 'kustom-order-456' ], array_column( $confirmed->getArrayCopy(), 1 ) );
+	}
+
 	/** The same for an order whose lines do not match what WooCommerce has. */
 	public function test_a_content_mismatch_stops_the_confirmation(): void {
 		$this->markTestSkipped( 'kco_validate_order_content() reads $name before it is assigned on this path. Known bug, not pinned.' );
