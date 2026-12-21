@@ -501,6 +501,83 @@ class OrderManagementTest extends IntegrationTestCase {
 		$this->assertOrderHasNote( $order, wc_price( 125.00, [ 'currency' => 'EUR' ] ) );
 	}
 
+	/**
+	 * The result signal reports the amount that went out, after the body filters, not the order total.
+	 *
+	 * @dataProvider provide_signalled_operations
+	 */
+	public function test_an_accepted_operation_is_signalled_with_the_amount_sent( string $op, ?string $filter, ?string $amount_key ): void {
+		$order   = $this->haveOrderFor( $op );
+		$results = $this->recordAction( 'kco_order_management_result', 6 );
+
+		if ( null !== $filter ) {
+			add_filter(
+				$filter,
+				static function ( $data ) use ( $amount_key ) {
+					$data[ $amount_key ] = 4321;
+					return $data;
+				}
+			);
+		}
+
+		$this->willSucceed( $op );
+		$this->assertTrue( $this->perform( $op, $order ) );
+
+		$sent_amount = null === $amount_key ? null : $this->gatewayRequestTo( self::ENDPOINTS[ $op ][0] )['json'][ $amount_key ];
+		if ( null !== $filter ) {
+			$this->assertSame( 4321, $sent_amount, 'The filter must reach the request.' );
+		}
+
+		$this->assertSame( [ [ $op, $order->get_id(), true, '', $sent_amount, $order->get_currency() ] ], $results->getArrayCopy() );
+	}
+
+	/** @return array<string, array{0: string, 1: string|null, 2: string|null}> */
+	public function provide_signalled_operations(): array {
+		return [
+			'capture, amount changed by a filter' => [ 'capture', 'kom_order_capture_args', 'captured_amount' ],
+			'refund'                              => [ 'refund', null, 'refunded_amount' ],
+			'cancel'                              => [ 'cancel', null, null ],
+		];
+	}
+
+	/**
+	 * Kustom's own error code is reported when it sends one, the HTTP status otherwise.
+	 *
+	 * @dataProvider provide_signalled_rejections
+	 */
+	public function test_a_rejected_operation_is_signalled_with_its_error_code( string $op, array $body, string $error_code, ?string $amount_key ): void {
+		$order   = $this->haveOrderFor( $op );
+		$results = $this->recordAction( 'kco_order_management_result', 6 );
+
+		$this->willRetrieveManagedOrder( $this->lookupFor( $op ) );
+		$this->willRejectWith( self::ENDPOINTS[ $op ][0], 'Not allowed', 403, $body );
+
+		$this->assertInstanceOf( \WP_Error::class, $this->perform( $op, $order ) );
+
+		$sent_amount = null === $amount_key ? null : $this->gatewayRequestTo( self::ENDPOINTS[ $op ][0] )['json'][ $amount_key ];
+		$this->assertSame( [ [ $op, $order->get_id(), false, $error_code, $sent_amount, $order->get_currency() ] ], $results->getArrayCopy() );
+	}
+
+	/** @return array<string, array{0: string, 1: array, 2: string, 3: string|null}> */
+	public function provide_signalled_rejections(): array {
+		return [
+			'capture'                  => [ 'capture', self::ERROR_DETAILS, 'BAD_VALUE', 'captured_amount' ],
+			'refund'                   => [ 'refund', self::ERROR_DETAILS, 'BAD_VALUE', 'refunded_amount' ],
+			'cancel'                   => [ 'cancel', self::ERROR_DETAILS, 'BAD_VALUE', null ],
+			'capture, no kustom error' => [ 'capture', [], '403', 'captured_amount' ],
+		];
+	}
+
+	public function test_an_operation_stopped_before_the_api_is_not_signalled(): void {
+		$order = $this->haveOrderFor( 'capture' );
+		$this->applyGuard( $order, 'other-gateway' );
+		$results = $this->recordAction( 'kco_order_management_result', 6 );
+
+		$this->perform( 'capture', $order );
+
+		$this->assertCount( 0, $results, 'Nothing was asked of Kustom, so there is no result to report.' );
+	}
+
 	public function test_force_full_capture_lets_the_api_decide_the_amount(): void {
 		$this->haveGatewayCredentials( [ 'kom_force_full_capture' => 'yes' ] );
 

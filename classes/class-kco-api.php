@@ -29,6 +29,23 @@ class KCO_API {
 		$request  = new KCO_Request_Create();
 		$response = $request->request( $order_id, $checkout_flow );
 
+		if ( is_array( $response ) && ! empty( $response['order_id'] ) ) {
+			/**
+			 * Fires after a Kustom Checkout session has been created.
+			 *
+			 * Carries only ids, amounts and codes, never customer data. Fires after the session is created and does not affect the flow.
+			 * Runs in the checkout, so listeners must be light: no remote requests, queue heavy work.
+			 *
+			 * @since 2.26.0
+			 *
+			 * @param string   $klarna_order_id The Kustom order id of the new session.
+			 * @param int      $order_amount    The order amount in minor units.
+			 * @param string   $currency        The purchase currency, ISO 4217.
+			 * @param int|null $order_id        The WooCommerce order id, when the session was created from an order.
+			 */
+			do_action( 'kco_session_created', $response['order_id'], absint( $response['order_amount'] ?? 0 ), (string) ( $response['purchase_currency'] ?? '' ), $order_id ? absint( $order_id ) : null );
+		}
+
 		return $this->check_for_api_error( $response );
 	}
 
@@ -68,6 +85,23 @@ class KCO_API {
 	public function update_klarna_order( $klarna_order_id, $order_id = null, $force = false ) {
 		$request  = new KCO_Request_Update();
 		$response = $request->request( $klarna_order_id, $order_id, $force );
+
+		if ( is_array( $response ) ) {
+			/**
+			 * Fires after a Kustom Checkout session has been updated with Kustom.
+			 *
+			 * Does not fire when the update was skipped because nothing changed. Carries only ids, amounts and codes.
+			 * Runs in the checkout on every cart change, so listeners must be light: no remote requests, queue heavy work.
+			 *
+			 * @since 2.26.0
+			 *
+			 * @param string   $klarna_order_id The Kustom order id.
+			 * @param int      $order_amount    The new order amount in minor units.
+			 * @param string   $currency        The purchase currency, ISO 4217.
+			 * @param int|null $order_id        The WooCommerce order id, when the session is updated from an order.
+			 */
+			do_action( 'kco_session_updated', $klarna_order_id, absint( $response['order_amount'] ?? 0 ), (string) ( $response['purchase_currency'] ?? '' ), $order_id ? absint( $order_id ) : null );
+		}
 
 		// If the update results in a READ_ONLY_ORDER response, let's try to redirect the customer to thank you page.
 		if ( is_wp_error( $response ) ) {

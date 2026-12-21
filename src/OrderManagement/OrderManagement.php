@@ -265,6 +265,7 @@ class OrderManagement {
 			} else {
 				$request  = new RequestPostCancel( $this, array( 'order_id' => $order_id ) );
 				$response = $this->report()->request( $request->request() );
+				$this->order_management_result( 'cancel', $order, $response, $request );
 
 				if ( ! is_wp_error( $response ) ) {
 					$order->add_order_note( 'Kustom order cancelled.' );
@@ -493,6 +494,7 @@ class OrderManagement {
 					)
 				);
 				$response = $request->request();
+				$this->order_management_result( 'capture', $order, $response, $request, 'captured_amount' );
 
 				if ( ! is_wp_error( $response ) ) {
 					$order->add_order_note( 'Kustom order captured. Capture amount: ' . $order->get_formatted_order_total( '', false ) . '. Capture ID: ' . $response );
@@ -625,6 +627,7 @@ class OrderManagement {
 		);
 
 		$response = $request->request();
+		$this->order_management_result( 'refund', $order, $response, $request, 'refunded_amount' );
 		if ( is_wp_error( $response ) ) {
 			// translators: %s Kustom error message.
 			$message = \sprintf( __( 'Could not refund Kustom order. %s.', 'klarna-checkout-for-woocommerce' ), rtrim( $response->get_error_message(), '.' ) );
@@ -714,6 +717,45 @@ class OrderManagement {
 	 */
 	private function format_error_note( $note, $error ) {
 		return trim( $note . ' ' . $this->get_error_details( $error ) );
+	}
+
+	/**
+	 * Signals the outcome of an order management request to Kustom.
+	 *
+	 * @param string          $action     One of capture, refund or cancel.
+	 * @param \WC_Order       $order      The WooCommerce order.
+	 * @param mixed           $response   The request response, a WP_Error on failure.
+	 * @param Request\Request $request    The request that was sent.
+	 * @param string|null     $amount_key The key of the amount in the sent body, null when the request has no amount.
+	 * @return void
+	 */
+	private function order_management_result( $action, $order, $response, $request, $amount_key = null ) {
+		$success    = ! is_wp_error( $response );
+		$error_code = '';
+		if ( ! $success ) {
+			$body       = (array) $response->get_error_data( 'klarna_error_body' );
+			$error_code = (string) ( $body['error_code'] ?? $response->get_error_code() );
+		}
+
+		// The amount actually sent, after filters and the full capture setting. Null when the request never went out.
+		$sent_body = $request->get_sent_body();
+		$amount    = null !== $amount_key && isset( $sent_body[ $amount_key ] ) ? absint( $sent_body[ $amount_key ] ) : null;
+
+		/**
+		 * Fires after a capture, refund or cancellation request has been sent to Kustom.
+		 *
+		 * Carries only ids, amounts and codes, never customer data. Fires after the request and does not affect the flow.
+		 *
+		 * @since 2.26.0
+		 *
+		 * @param string   $action       One of capture, refund or cancel.
+		 * @param int      $order_id     The WooCommerce order ID.
+		 * @param bool     $success      Whether Kustom accepted the request.
+		 * @param string   $error_code   Kustom's error code, or else the HTTP status or WP_Error code, for example http_request_failed or missing_credentials. Empty on success.
+		 * @param int|null $amount_minor The amount sent to Kustom in minor units, null for a cancellation or when the request was not sent.
+		 * @param string   $currency     The order currency, ISO 4217.
+		 */
+		do_action( 'kco_order_management_result', $action, $order->get_id(), $success, $error_code, $amount, $order->get_currency() );
 	}
 
 	/**

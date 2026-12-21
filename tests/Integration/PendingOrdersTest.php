@@ -114,6 +114,53 @@ class PendingOrdersTest extends IntegrationTestCase {
 		];
 	}
 
+	public function test_a_held_confirmation_lock_stops_the_notification(): void {
+		$order = $this->havePendingGatewayOrder();
+		$this->assertTrue( \KCO_Confirmation::lock_kco_confirmation( 'kustom-order-123', $order->get_id() ), 'The confirmation or push holds the lock.' );
+
+		PendingOrders::notification_listener( 'kustom-order-123' );
+
+		$this->assertNoGatewayRequests( 'A second request must not resolve the order while another one does.' );
+		$this->assertSame( 'on-hold', $this->statusOf( $order ) );
+	}
+
+	public function test_a_finished_notification_releases_the_lock(): void {
+		$order = $this->havePendingGatewayOrder();
+		$this->willRetrieveManagedOrder( [ 'fraud_status' => 'ACCEPTED' ] );
+
+		PendingOrders::notification_listener( 'kustom-order-123' );
+
+		$this->assertTrue( \KCO_Confirmation::lock_kco_confirmation( 'kustom-order-123', $order->get_id() ), 'The lock is released afterwards.' );
+	}
+
+	/**
+	 * An order signalled PENDING at checkout is signalled again with its final verdict, but never twice with one.
+	 *
+	 * @dataProvider provide_signalled_verdicts
+	 */
+	public function test_the_final_verdict_is_signalled_once( string $fraud_status, bool $signalled ): void {
+		$order = $this->havePendingGatewayOrder();
+		$order->update_meta_data( '_kco_signalled_fraud_status', 'kustom-order-123:PENDING' );
+		$order->save();
+		$confirmed = $this->recordAction( 'kco_order_confirmed', 4 );
+
+		$this->willRetrieveManagedOrder( [ 'fraud_status' => $fraud_status ] );
+
+		PendingOrders::notification_listener( 'kustom-order-123' );
+
+		$expected = $signalled ? [ [ $order->get_id(), 'kustom-order-123', $fraud_status, '' ] ] : [];
+		$this->assertSame( $expected, $confirmed->getArrayCopy() );
+	}
+
+	/** @return array<string, array{0: string, 1: bool}> */
+	public function provide_signalled_verdicts(): array {
+		return [
+			'accepted after review' => [ 'ACCEPTED', true ],
+			'rejected after review' => [ 'REJECTED', true ],
+			'still under review'    => [ 'PENDING', false ],
+		];
+	}
+
 	public function test_a_refused_order_emails_the_admin(): void {
 		update_option( 'admin_email', 'shop-admin@example.com' );
 
