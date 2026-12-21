@@ -1,0 +1,4 @@
+Type: Fix
+Needs Documentation: no
+
+Fixed Kustom Elements and Express not rendering when the WordPress locale has no region, for example Finnish ("fi"). The missing region is now taken from the customer's or the store's country.

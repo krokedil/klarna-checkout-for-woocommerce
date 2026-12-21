@@ -25,12 +25,17 @@ class Utility {
 	}
 
 	/**
+	 * Locale used when the WordPress locale cannot be expressed as language-COUNTRY.
+	 */
+	const FALLBACK_LOCALE = 'en-US';
+
+	/**
 	 * Get the 5-character locale (language-COUNTRY) to use for Elements.
 	 *
 	 * @return string
 	 */
 	public static function get_locale() {
-		$locale = substr( str_replace( '_', '-', get_locale() ), 0, 5 );
+		$locale = self::normalize_locale( get_locale(), self::get_fallback_country() );
 
 		/**
 		 * Filters the locale used for Kustom Elements.
@@ -38,6 +43,49 @@ class Utility {
 		 * @param string $locale The 5-character locale (language-COUNTRY), derived from the WordPress locale.
 		 */
 		return apply_filters( 'kco_elements_locale', $locale );
+	}
+
+	/**
+	 * Turn a WordPress locale into the language-COUNTRY format Elements requires.
+	 *
+	 * @param string $wp_locale The WordPress locale, for example "sv_SE" or "fi".
+	 * @param string $country   ISO 3166-1 alpha-2 country to use when the locale has no region.
+	 * @return string
+	 */
+	public static function normalize_locale( $wp_locale, $country = '' ) {
+		$parts    = explode( '_', str_replace( '-', '_', (string) $wp_locale ) );
+		$language = strtolower( $parts[0] );
+		$region   = isset( $parts[1] ) ? strtoupper( $parts[1] ) : '';
+
+		if ( ! preg_match( '/^[a-z]{2}$/', $language ) ) {
+			return self::FALLBACK_LOCALE;
+		}
+
+		if ( ! preg_match( '/^[A-Z]{2}$/', $region ) ) {
+			$region = strtoupper( (string) $country );
+		}
+
+		if ( ! preg_match( '/^[A-Z]{2}$/', $region ) ) {
+			return self::FALLBACK_LOCALE;
+		}
+
+		return $language . '-' . $region;
+	}
+
+	/**
+	 * Get the country to complete a WordPress locale that has no region.
+	 *
+	 * @return string
+	 */
+	private static function get_fallback_country() {
+		$customer = function_exists( 'WC' ) ? WC()->customer : null;
+		$country  = $customer instanceof \WC_Customer ? $customer->get_billing_country( 'edit' ) : '';
+
+		if ( empty( $country ) && function_exists( 'wc_get_base_location' ) ) {
+			$country = wc_get_base_location()['country'] ?? '';
+		}
+
+		return (string) $country;
 	}
 
 	/**
