@@ -9,6 +9,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use Krokedil\KustomCheckout\Utility\UrlUtility;
+
 /**
  * KCO_Request_Cart class.
  *
@@ -253,8 +255,9 @@ class KCO_Request_Cart {
 				$klarna_checkout_settings = get_option( 'woocommerce_kco_settings', array() );
 				if ( isset( $klarna_checkout_settings ) && 'yes' === $klarna_checkout_settings['send_product_urls'] ) {
 					$klarna_item['product_url'] = $this->get_item_product_url( $product );
-					if ( $this->get_item_image_url( $product ) ) {
-						$klarna_item['image_url'] = $this->get_item_image_url( $product );
+					$image_url                  = $this->get_item_image_url( $product );
+					if ( $image_url ) {
+						$klarna_item['image_url'] = $image_url;
 					}
 				}
 
@@ -549,7 +552,7 @@ class KCO_Request_Cart {
 	 * @return string $item_product_url Cart item product URL.
 	 */
 	public function get_item_product_url( $product ) {
-		return $product->get_permalink();
+		return UrlUtility::encode( $product->get_permalink() );
 	}
 
 	/**
@@ -568,7 +571,7 @@ class KCO_Request_Cart {
 			$image_url = wp_get_attachment_image_url( $image_id, 'shop_single', false );
 		}
 
-		return $image_url;
+		return UrlUtility::encode( $image_url );
 	}
 
 	/**

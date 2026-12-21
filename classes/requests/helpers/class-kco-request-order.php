@@ -9,6 +9,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use Krokedil\KustomCheckout\Utility\UrlUtility;
+
 /**
  * Class for processing order lines from a WooCommerce order.
  */
@@ -170,10 +172,10 @@ class KCO_Request_Order {
 
 			$image_url = wp_get_attachment_image_url( $product->get_image_id(), 'shop_single', false );
 			if ( $image_url ) {
-				$order_line['image_url'] = $image_url;
+				$order_line['image_url'] = UrlUtility::encode( $image_url );
 			}
 
-			$order_line['product_url'] = $product->get_permalink();
+			$order_line['product_url'] = UrlUtility::encode( $product->get_permalink() );
 		}
 
 		return $order_line;
