@@ -24,13 +24,41 @@ $sqliteSrcDir = $root . '/tests/_plugins/sqlite-database-integration';
 
 require $root . '/vendor/autoload.php';
 
+/**
+ * The WordPress version to scaffold: WORDPRESS_VERSION from the environment (CI), else from tests/.env.
+ *
+ * Pinned because tests/Support/Data/dump.sql records the database version it was made with: a newer
+ * core shows every admin page as "Database Update Required". Change it together with the dump.
+ */
+function kco_test_wordpress_version(string $root): string
+{
+    $version = getenv('WORDPRESS_VERSION');
+    if (is_string($version) && '' !== trim($version)) {
+        return trim($version);
+    }
+
+    $envFile = $root . '/tests/.env';
+    if (is_file($envFile)) {
+        foreach ((array) file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+            if (preg_match('/^\s*WORDPRESS_VERSION\s*=\s*["\']?([^"\'\s#]+)/', (string) $line, $matches)) {
+                return $matches[1];
+            }
+        }
+    }
+
+    fwrite(STDERR, "WORDPRESS_VERSION is not set, installing the latest WordPress, which may not match tests/Support/Data/dump.sql.\n");
+
+    return 'latest';
+}
+
 if (! is_file($wpRoot . '/wp-load.php')) {
-    echo "Scaffolding WordPress into tests/_wordpress/ (downloads core once)...\n";
+    $wpVersion = kco_test_wordpress_version($root);
+    echo "Scaffolding WordPress {$wpVersion} into tests/_wordpress/ (downloads core once)...\n";
     if (! is_dir($wpRoot) && ! mkdir($wpRoot, 0777, true) && ! is_dir($wpRoot)) {
         fwrite(STDERR, "Failed to create {$wpRoot}\n");
         exit(1);
     }
-    Installation::scaffold($wpRoot);
+    Installation::scaffold($wpRoot, $wpVersion);
 }
 
 if (! is_dir($dataDir) && ! mkdir($dataDir, 0777, true) && ! is_dir($dataDir)) {
