@@ -71,47 +71,13 @@ class Settings {
 	/**
 	 * The default for the enable setting, until it has been saved.
 	 *
-	 * Enabled for stores already using the standalone plugin, which is detected by its shipping method
-	 * being active in a zone. Every other store stays opt-in.
+	 * Always opt-in. Stores that used the standalone plugin get the setting saved as enabled on update,
+	 * see ShippingAssistantMigration.
 	 *
 	 * @return string 'yes' or 'no'.
 	 */
 	public static function get_enabled_default() {
-		static $default = null;
-
-		if ( null !== $default ) {
-			return $default;
-		}
-
-		// A saved value makes the default irrelevant, so skip the zone lookup.
-		$saved = get_option( 'woocommerce_kco_settings', array() );
-		if ( is_array( $saved ) && isset( $saved['ksa_enabled'] ) ) {
-			$default = 'no';
-			return $default;
-		}
-
-		$default = wc_bool_to_string( self::has_active_shipping_method() );
-		return $default;
-	}
-
-	/**
-	 * Whether any shipping zone, including "Rest of the world", has the KSA shipping method enabled.
-	 *
-	 * @return bool
-	 */
-	private static function has_active_shipping_method() {
-		$data_store = \WC_Data_Store::load( 'shipping-zone' );
-		$zone_ids   = array_merge( array( 0 ), wp_list_pluck( $data_store->get_zones(), 'zone_id' ) );
-
-		foreach ( $zone_ids as $zone_id ) {
-			foreach ( $data_store->get_methods( absint( $zone_id ), true ) as $method ) {
-				if ( 'klarna_kss' === $method->method_id ) {
-					return true;
-				}
-			}
-		}
-
-		return false;
+		return 'no';
 	}
 
 	/**

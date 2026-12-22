@@ -1,6 +1,7 @@
 <?php
 namespace Krokedil\KustomCheckout\ShippingAssistant;
 
+use Krokedil\KustomCheckout\Migrations\ShippingAssistantMigration;
 use Krokedil\KustomCheckout\ShippingAssistant\API\ApiRegistry;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -21,6 +22,13 @@ class ShippingAssistant {
 	 * @var Settings $settings
 	 */
 	public $settings;
+
+	/**
+	 * Decides whether the module is enabled for a store updating from a version without it.
+	 *
+	 * @var ShippingAssistantMigration
+	 */
+	public $migration;
 
 	/**
 	 * The API registry instance. Only set when the module is enabled.
@@ -47,6 +55,11 @@ class ShippingAssistant {
 	 * Init the module at plugins_loaded.
 	 */
 	public function init() {
+
+		// Runs before init_modules() reads the setting, and also while the standalone plugin is still active,
+		// so the decision is made from what the store used before the update.
+		$this->migration = new ShippingAssistantMigration();
+		add_action( 'init', array( $this->migration, 'maybe_migrate' ), 9 );
 
 		// If the standalone Kustom Shipping Assistant plugin is active, do nothing.
 		if ( class_exists( 'Klarna_Shipping_Service_For_WooCommerce' ) ) {
