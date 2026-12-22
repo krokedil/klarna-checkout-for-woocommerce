@@ -1,0 +1,4 @@
+Type: Misc
+Needs Documentation: no
+
+Pinned the WordPress version of the test environment, so a new WordPress release no longer breaks the end-to-end tests.

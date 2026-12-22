@@ -706,6 +706,11 @@ it. The gate is a backstop for mistakes, not the control.
   false on the checkout page when no credential pair resolves.
 - **The E2E login fails.** `WORDPRESS_ADMIN_PASSWORD` is missing from `tests/.env`.
   The dump ships a placeholder password and mu-plugin 05 replaces it at runtime.
+- **Admin pages show "Database Update Required" in an E2E test.** WordPress core is
+  newer than `tests/Support/Data/dump.sql`. Core is scaffolded at `WORDPRESS_VERSION`
+  (the environment, else `tests/.env`), so check it matches the dump, then delete
+  `tests/_wordpress/` and run `composer test:setup` to scaffold it again. To move to
+  a new WordPress version, change `WORDPRESS_VERSION` and regenerate the dump together.
 - **`session not created: This version of ChromeDriver only supports ...`.** Chrome
   auto-updated. Run `composer test:chromedriver`.
 - **A snapshot test fails after an unrelated change.** Read the diff first. If the
