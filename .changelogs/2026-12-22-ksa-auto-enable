@@ -1,0 +1,4 @@
+Type: Fix
+Needs Documentation: no
+
+Fixed Kustom Shipping Assistant being turned on after an update only because a shipping zone still had a Kustom Shipping Assistant shipping method in it. It is now only turned on for stores that were actually using the separate Kustom Shipping Assistant plugin, and an admin notice says that it was turned on and what it does to shipping.
