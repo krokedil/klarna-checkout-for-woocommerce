@@ -1,0 +1,4 @@
+Type: Fix
+Needs Documentation: no
+
+Fixed no shipping options being shown by Kustom Shipping Assistant when a product image file name contains non-ASCII characters, such as "™". The product and image URLs sent to Kustom are now percent-encoded.

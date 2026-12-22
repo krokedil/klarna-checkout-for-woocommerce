@@ -8,6 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use Automattic\WooCommerce\Internal\DataStores\Orders\CustomOrdersTableController;
+use Krokedil\KustomCheckout\Utility\UrlUtility;
 
 /**
  * Utility class.
@@ -60,7 +61,7 @@ class Utility {
 			if ( $product->get_image_id() > 0 ) {
 				$image_id                  = $product->get_image_id();
 				$image_url                 = wp_get_attachment_image_url( $image_id, 'shop_single', false );
-				$product_data['image_url'] = $image_url;
+				$product_data['image_url'] = UrlUtility::encode( $image_url );
 			}
 		}
 		return $product_data;
